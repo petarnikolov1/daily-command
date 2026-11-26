@@ -6168,10 +6168,18 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
         <button class="settings-key-toggle" id="settingsKeyToggle" title="Show/hide">👁</button>
       </div>
       <div class="settings-key-hint">
-        Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> — free tier gives ~1 500 requests/day.
+        Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> (sign in with Google → Create API key). Free daily limits depend on the model — see <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">your limits</a>. The key stays on this device only.
       </div>
-      <button class="settings-save-key-btn" id="settingsSaveKeyBtn">Save Key</button>
+      <div style="display:flex;gap:8px;">
+        <button class="settings-save-key-btn" id="settingsSaveKeyBtn" style="flex:1;">Save Key</button>
+        <button class="settings-save-key-btn" id="settingsTestKeyBtn" style="flex:1;">Test Key</button>
+      </div>
       <div class="settings-key-status" id="settingsKeyStatus"></div>
+      <div class="settings-key-hint" style="margin:10px 0 4px;">Model</div>
+      <div class="settings-key-wrap">
+        <select class="settings-key-input" id="settingsGeminiModel" style="cursor:pointer;background:transparent;color:var(--text);width:100%;min-width:0;"></select>
+      </div>
+      <div class="settings-key-hint">Auto starts with the fastest, cheapest model and switches automatically if it's busy, retired or out of free quota.</div>
     </div>
 
     <div class="settings-divider"></div>
@@ -12423,12 +12431,21 @@ async function _applyDataPack(raw){
     // Populate key field (masked)
     const keyInp = document.getElementById('settingsGeminiKey');
     if(keyInp) keyInp.value = localStorage.getItem(KEY_GEMINI)||'';
+    // Populate model picker
+    const modelSel = document.getElementById('settingsGeminiModel');
+    if(modelSel && window.DCGemini){
+      const cur = window.DCGemini.getModel();
+      const opts = window.DCGemini.CHOICES.slice();
+      if(!opts.some(o=>o.id===cur)) opts.push({id:cur, label:cur});
+      modelSel.innerHTML = opts.map(o=>`<option value="${o.id}" style="background:#0d1117;color:#e6edf3;">${o.label}</option>`).join('');
+      modelSel.value = cur;
+    }
     // Populate AssemblyAI key field
     const asmInp = document.getElementById('settingsAssemblyKey');
     if(asmInp) asmInp.value = localStorage.getItem('dcmd_assembly_apikey')||'';
     // Populate profile field
     const profileInp = document.getElementById('settingsProfileText');
-    if(profileInp) profileInp.value = localStorage.getItem('dcmd_ai_profile')||'';
+    if(profileInp) profileInp.value = (typeof D==='object' && D && typeof D._aiProfile==='string') ? D._aiProfile : (localStorage.getItem('dcmd_ai_profile')||'');
     // Populate gcal client id
     const gcalInp = document.getElementById('settingsGcalClientId');
     if(gcalInp) gcalInp.value = localStorage.getItem('dcmd_gcal_client_id')||'';
@@ -12516,6 +12533,28 @@ async function _applyDataPack(raw){
     try{ localStorage.setItem(KEY_GEMINI, val); }catch(e){}
     if(st){ st.textContent='✓ Key saved.'; st.style.color='var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2500); }
   });
+  wire('settingsTestKeyBtn','click',async()=>{
+    const btn = document.getElementById('settingsTestKeyBtn');
+    const val = (document.getElementById('settingsGeminiKey')?.value||'').trim();
+    const st  = document.getElementById('settingsKeyStatus');
+    if(!val){ if(st){ st.textContent='⚠ Paste a key first.'; st.style.color='var(--red)'; } return; }
+    if(!window.DCGemini) return;
+    if(btn) btn.disabled = true;
+    if(st){ st.textContent='Testing…'; st.style.color='var(--muted)'; }
+    try{
+      const model = await window.DCGemini.testKey(val);
+      try{ localStorage.setItem(KEY_GEMINI, val); }catch(e){}
+      if(st){ st.textContent=`✓ Key works and is saved — using ${model}.`; st.style.color='var(--green)'; }
+    }catch(err){
+      if(st){ st.textContent='⚠ '+(err.message||'Test failed.'); st.style.color='var(--red)'; }
+    }
+    if(btn) btn.disabled = false;
+  });
+  wire('settingsGeminiModel','change',e=>{
+    if(window.DCGemini) window.DCGemini.setModel(e.target.value);
+    const st = document.getElementById('settingsKeyStatus');
+    if(st){ st.textContent='✓ Model saved.'; st.style.color='var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2000); }
+  });
 
   // ── AI Profile save / load / clear ────────────────────────────────
   const KEY_PROFILE = 'dcmd_ai_profile';
@@ -12524,7 +12563,9 @@ async function _applyDataPack(raw){
     const val = (document.getElementById('settingsProfileText')?.value||'').trim();
     const st  = document.getElementById('settingsProfileStatus');
     try{ localStorage.setItem(KEY_PROFILE, val); }catch(e){}
-    if(st){ st.textContent = val ? '✓ Profile saved — AI will use it next time you plan.' : '✓ Profile cleared.'; st.style.color = 'var(--green)'; setTimeout(()=>{ st.textContent=''; }, 3000); }
+    // Also store it in the account data so the profile follows you to every device
+    if(typeof D==='object' && D){ D._aiProfile = val; try{ sd(); }catch(e){} }
+    if(st){ st.textContent = val ? '✓ Profile saved — AI will use it on all your devices.' : '✓ Profile cleared.'; st.style.color = 'var(--green)'; setTimeout(()=>{ st.textContent=''; }, 3000); }
   });
 
   wire('settingsClearProfileBtn','click',()=>{
@@ -12532,6 +12573,7 @@ async function _applyDataPack(raw){
     if(inp) inp.value = '';
     const st = document.getElementById('settingsProfileStatus');
     try{ localStorage.removeItem(KEY_PROFILE); }catch(e){}
+    if(typeof D==='object' && D){ D._aiProfile = ''; try{ sd(); }catch(e){} }
     if(st){ st.textContent = '✓ Profile cleared.'; st.style.color = 'var(--muted)'; setTimeout(()=>{ st.textContent=''; }, 2000); }
   });
 
@@ -14125,17 +14167,232 @@ if(_currentUser){
 _initAuth().catch(e => { console.error('_initAuth error:', e); });
 
 // ═══════════════════════════════════════════════════════════════════════
+// GEMINI CLIENT — shared by the AI Planner and Settings → "Test Key"
+//  • Auto-picks a current model and falls back when one is retired,
+//    busy (5xx) or out of free quota (429); remembers the one that worked.
+//  • Forces JSON output with a schema, so answers always parse.
+//  • Keeps "thinking" low → fewer tokens and faster answers.
+//  • Sends the key in a header instead of the URL.
+// ═══════════════════════════════════════════════════════════════════════
+window.DCGemini = (function(){
+  const API     = 'https://generativelanguage.googleapis.com/v1beta';
+  const K_KEY   = 'dcmd_gemini_apikey';
+  const K_MODEL = 'dcmd_gemini_model';          // 'auto' or a model id
+  const K_LAST  = 'dcmd_gemini_lastgood';       // last model that answered
+  const K_LIST  = 'dcmd_gemini_models_cache';   // models this key can use (24h cache)
+
+  // "Auto" order: cheapest/fastest first, smarter next, older last.
+  const PREFERRED = ['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite','gemini-3.6-flash','gemini-2.5-flash','gemini-2.5-flash-lite'];
+  const CHOICES = [
+    {id:'auto',                  label:'Auto — best available (recommended)'},
+    {id:'gemini-3.5-flash-lite', label:'Gemini 3.5 Flash-Lite — fastest, fewest tokens'},
+    {id:'gemini-3.8-flash',      label:'Gemini 3.8 Flash — smartest Flash'},
+    {id:'gemini-3.1-flash-lite', label:'Gemini 3.1 Flash-Lite'},
+    {id:'gemini-2.5-flash',      label:'Gemini 2.5 Flash (legacy)'}
+  ];
+
+  const ls = {
+    get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } },
+    set(k,v){ try{ (v===''||v==null) ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }
+  };
+  const getKey   = () => ls.get(K_KEY).trim();
+  const getModel = () => ls.get(K_MODEL) || 'auto';
+  const setModel = id => ls.set(K_MODEL, id==='auto' ? '' : id);
+  const sleep    = ms => new Promise(r=>setTimeout(r,ms));
+
+  function GeminiError(message, kind, status){
+    const e = new Error(message); e.kind = kind; e.status = status; return e;
+  }
+
+  // gemini-3.8-flash → 308, gemini-2.5-flash → 205
+  function _ver(id){ const m=String(id).match(/gemini-(\d+)(?:\.(\d+))?/); return m ? (+m[1])*100 + (+(m[2]||0)) : 0; }
+
+  // Local time at which Google's daily free quota resets (midnight US Pacific)
+  function _quotaResetLocal(){
+    try{
+      const tz = new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',timeZoneName:'shortOffset'})
+        .formatToParts(new Date()).find(p=>p.type==='timeZoneName').value;   // "GMT-8"
+      const off = parseInt(tz.replace('GMT',''),10); if(isNaN(off)) return '';
+      const d = new Date(); d.setUTCHours(-off,0,0,0);
+      return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    }catch(e){ return ''; }
+  }
+
+  async function _toError(resp, model){
+    let msg = '', status = '';
+    try{ const b = await resp.json(); msg = b?.error?.message||''; status = b?.error?.status||''; }catch(e){}
+    const s = resp.status, low = (msg+' '+status).toLowerCase();
+    if(/api key not valid|api_key_invalid|api key expired|invalid api key/.test(low))
+      return GeminiError('Your Gemini API key was rejected. Check it in Settings (profile button).', 'key', s);
+    if(/has not been used in project|service_disabled|is disabled|api_key_service_blocked/.test(low))
+      return GeminiError('This key\'s Google project has the Gemini API turned off. Create a fresh key at aistudio.google.com.', 'key', s);
+    if(/location is not supported|user location/.test(low))
+      return GeminiError('Google doesn\'t offer the Gemini API in your current location.', 'region', s);
+    if(s===429)
+      return GeminiError('quota', 'quota', s);
+    if(s>=500)
+      return GeminiError('Gemini is overloaded right now — please try again in a minute.', 'busy', s);
+    if(s===404 || s===403)
+      return GeminiError(`Model ${model} isn't available for this key.`, 'model', s);
+    if(s===400)
+      return GeminiError(msg || 'Gemini rejected the request.', 'config', s);
+    return GeminiError(msg || ('Gemini error '+s), 'other', s);
+  }
+
+  async function listModels(key, force){
+    key = (key||getKey()).trim();
+    if(!key) return null;
+    const tag = key.slice(-6);
+    if(!force){
+      try{ const c = JSON.parse(ls.get(K_LIST)||'null'); if(c && c.k===tag && Date.now()-c.t < 864e5) return c.ids; }catch(e){}
+    }
+    const resp = await fetch(`${API}/models?pageSize=1000`, { headers:{'x-goog-api-key':key} });
+    if(!resp.ok) throw await _toError(resp, 'list');
+    const body = await resp.json();
+    const ids = (body.models||[])
+      .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name||'').replace(/^models\//,''))
+      .filter(Boolean);
+    ls.set(K_LIST, JSON.stringify({t:Date.now(), k:tag, ids}));
+    return ids;
+  }
+
+  async function modelChain(key){
+    const pref = getModel();
+    let chain = PREFERRED.slice();
+    const last = ls.get(K_LAST);
+    if(pref==='auto' && last) chain = [last, ...chain.filter(m=>m!==last)];
+    let avail = null;
+    try{ avail = await listModels(key); }catch(e){ avail = null; }
+    if(avail && avail.length){
+      const set = new Set(avail);
+      // Newer stable Flash / Flash-Lite models Google adds later are picked up automatically
+      const found = avail.filter(id => /^gemini-\d+(\.\d+)?-flash(-lite)?$/.test(id) && !chain.includes(id))
+                         .sort((a,b)=>_ver(b)-_ver(a));
+      const usable = [...chain.filter(m=>set.has(m)), ...found];
+      if(usable.length) chain = usable;
+    }
+    if(pref!=='auto') chain = [pref, ...chain.filter(m=>m!==pref)];
+    return chain.slice(0,4);
+  }
+
+  // Gemini 3+ takes thinkingLevel; 2.5 takes thinkingBudget (thinkingLevel errors there)
+  function _thinking(model){
+    if(_ver(model) >= 300) return { thinkingLevel:'low' };
+    if(/2\.5-flash-lite/.test(model)) return { thinkingBudget:0 };
+    if(/2\.5-flash/.test(model)) return { thinkingBudget:1024 };
+    return null;
+  }
+
+  function _extract(data){
+    const c = data?.candidates?.[0];
+    if(!c) return { text:'', finish: data?.promptFeedback?.blockReason ? 'BLOCKED' : '' };
+    const text = (c.content?.parts||[]).filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
+    return { text, finish: c.finishReason||'' };
+  }
+
+  // opts: { prompt, system, schema, temperature, maxOutputTokens, signal, onModel, key, acceptEmpty }
+  async function generate(opts){
+    const key = (opts.key||getKey()).trim();
+    if(!key) throw GeminiError('No Gemini API key saved. Open Settings (profile button) to add one.', 'nokey');
+    const chain = await modelChain(key);
+    const errors = [];
+    for(const model of chain){
+      let level = 0, busyTries = 0;           // level 0 = full config, 1 = JSON only, 2 = plain
+      while(level < 3){
+        opts.onModel && opts.onModel(model);
+        const gc = { temperature: opts.temperature ?? 0.3, maxOutputTokens: opts.maxOutputTokens || 4096 };
+        if(level <= 1) gc.responseMimeType = 'application/json';
+        if(level === 0){
+          if(opts.schema) gc.responseJsonSchema = opts.schema;
+          const th = _thinking(model); if(th) gc.thinkingConfig = th;
+        }
+        const body = { contents:[{ role:'user', parts:[{ text: opts.prompt }] }], generationConfig: gc };
+        if(opts.system) body.systemInstruction = { parts:[{ text: opts.system }] };
+
+        let resp;
+        try{
+          resp = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+            method:'POST', signal: opts.signal,
+            headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify(body)
+          });
+        }catch(e){
+          if(e && e.name==='AbortError') throw GeminiError('Cancelled.', 'abort');
+          errors.push(GeminiError('Could not reach Gemini — check your internet connection.', 'network'));
+          if(busyTries++ < 1){ await sleep(1200); continue; }
+          break;
+        }
+
+        if(resp.ok){
+          const data = await resp.json();
+          const out = _extract(data);
+          if(!out.text && !opts.acceptEmpty){
+            errors.push(GeminiError(out.finish==='BLOCKED'||out.finish==='SAFETY'
+              ? 'Gemini refused this request (safety filter). Try rewording it.'
+              : 'Gemini returned an empty answer.', 'empty'));
+            break;
+          }
+          if(getModel()==='auto') ls.set(K_LAST, model);
+          return { text: out.text, finishReason: out.finish, model, usage: data.usageMetadata || null };
+        }
+
+        const err = await _toError(resp, model);
+        if(err.kind==='key' || err.kind==='region') throw err;   // no point trying other models
+        errors.push(err);
+        if(err.kind==='config' && level < 2){ level++; continue; }  // unknown field etc. → simpler request
+        if(err.kind==='busy' && busyTries++ < 1){ await sleep(1500); continue; }
+        if(err.kind==='model' && ls.get(K_LAST)===model) ls.set(K_LAST,'');
+        break;                                                     // quota / not found → next model
+      }
+    }
+    // Pick the most useful message
+    const kinds = errors.map(e=>e.kind);
+    if(kinds.length && kinds.every(k=>k==='quota' || k==='model')  && kinds.includes('quota')){
+      const t = _quotaResetLocal();
+      throw GeminiError(`Free Gemini quota used up for now. Wait a minute and try again — daily limits reset at midnight US Pacific time${t?' ('+t+' your time)':''}.`, 'quota');
+    }
+    if(kinds.includes('busy')) throw errors.find(e=>e.kind==='busy');
+    throw errors.filter(e=>e.kind!=='quota').pop() || GeminiError('Gemini request failed.', 'other');
+  }
+
+  // Settings → Test Key: list models (no quota used), then one tiny request.
+  async function testKey(key){
+    key = (key||'').trim();
+    if(!key) throw GeminiError('Paste a key first.', 'nokey');
+    await listModels(key, true);
+    const r = await generate({ key, prompt:'Reply with {"ok":true}', maxOutputTokens:256, temperature:0, acceptEmpty:true });
+    return r.model;
+  }
+
+  return { getKey, getModel, setModel, CHOICES, generate, listModels, testKey, modelChain };
+})();
+
+// ═══════════════════════════════════════════════════════════════════════
 // AI PLANNER — Gemini scheduling engine
 // ═══════════════════════════════════════════════════════════════════════
 (function(){
-
-  // ── Storage keys ────────────────────────────────────────────────────
-  const KEY_GEMINI = 'dcmd_gemini_apikey';
 
   // ── State ─────────────────────────────────────────────────────────
   let _currentStep = 1;   // 1=setup  2=thinking  3=preview  4=success
   let _pendingSchedule = null;
   let _targetDate = null;
+  let _genSeq = 0;        // bumps on every request / close → stale answers are ignored
+  let _genAbort = null;   // AbortController for the in-flight request
+  let _lastMeta = null;   // {model, usage} of the last answer
+  let _lastRequest = '';  // the user's original context text (reused by Refine)
+
+  function _abortInFlight(){
+    _genSeq++;
+    try{ if(_genAbort) _genAbort.abort(); }catch(e){}
+    _genAbort = null;
+  }
+  function _metaLabel(){
+    if(!_lastMeta) return '';
+    const u = _lastMeta.usage || {};
+    const tot = u.totalTokenCount || ((u.promptTokenCount||0)+(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0));
+    return ` · ${_lastMeta.model}${tot ? ' · '+(tot>=1000 ? (tot/1000).toFixed(1)+'k' : tot)+' tokens' : ''}`;
+  }
 
   // ── Helpers ───────────────────────────────────────────────────────
   const $id = id => document.getElementById(id);
@@ -14264,7 +14521,7 @@ _initAuth().catch(e => { console.error('_initAuth error:', e); });
     _buildDatePills();
     _renderHabitsRow();
     // Show no-key warning if key is missing
-    const hasKey = !!(localStorage.getItem(KEY_GEMINI)||'').trim();
+    const hasKey = !!DCGemini.getKey();
     const noKeyEl = $id('aipStep1NoKey');
     if(noKeyEl) noKeyEl.style.display = hasKey ? 'none' : 'block';
     $id('aipStep1Error').style.display='none';
@@ -14274,6 +14531,7 @@ _initAuth().catch(e => { console.error('_initAuth error:', e); });
     setTimeout(()=>$id('aipContextTa').focus(),80);
   }
   function closePlanner(){
+    _abortInFlight();
     $id('aiPlannerOverlay').classList.remove('open');
     _pendingSchedule=null;
     // Always clear stale scroll lock and ensure a page is visible
@@ -14292,201 +14550,246 @@ _initAuth().catch(e => { console.error('_initAuth error:', e); });
     else if(_currentStep===4){ closePlanner(); switchPage('dashboard'); }
   });
   $id('aipCancelBtn').addEventListener('click',()=>{
+    if(_currentStep===2){ _abortInFlight(); _showStep(1); return; }
     if(_currentStep===3){ _showStep(1); return; }
     closePlanner();
   });
 
-  // ── Build prompt ───────────────────────────────────────────────────
-  function _buildPrompt(){
-    const today      = _targetDate ? _dateFromKey(_targetDate) : new Date();
-    const dayName    = today.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-    const userContext = ($id('aipContextTa').value||'').trim();
+  // ── Prompt building ─────────────────────────────────────────────────
+  // Compact plain-text lines instead of pretty-printed JSON: same
+  // information, roughly half the tokens.
+  const AIP_COLORS = ['amber','teal','blue','green','purple','red','pink','muted'];
+  const _hm = (h,m) => `${String(h).padStart(2,'0')}:${String(m||0).padStart(2,'0')}`;
+  let _promptHids = [];   // hids sent in the last prompt (used for the JSON schema)
 
-    // Pass ALL habits so Gemini can match by name/description even when
-    // the user refers to them in natural language or another language.
-    const todayKeys  = new Set((D._habits||[]).filter(h=>isSched(h,today)).map(h=>h.id));
-    const allHabits  = (D._habits||[]);
+  const DEFAULT_PROFILE = `(No personal profile saved — use sensible defaults.)
+- Day runs about 07:30–23:00. Keep the last hour before bed light.
+- Leave room for meals (breakfast after waking, lunch 12:30–14:00, dinner 18:30–20:00) but don't add meal blocks unless asked.
+- Put focus-heavy habits earlier in the day. No hard exercise within 1h after a meal.
+- Leave 5–15 min buffers between blocks.`;
 
-    const habitsJSON = allHabits.map(h=>({
-      hid: h.id,
-      name: h.name,
-      sub: h.sub||'',
-      icon: h.icon,
-      color: h.color,
-      targetMinutes: h.targetMinutes||0,
-      scheduledToday: todayKeys.has(h.id)
-    }));
+  const SYS_COMMON = `You plan one day for a personal habit app. Reply with JSON only, matching the schema.
 
-    const availableColors = ['amber','teal','blue','green','purple','red','pink','muted'];
-    const habitsStr = JSON.stringify(habitsJSON, null, 2);
-    const ctx = userContext || '(no extra context — use sensible defaults)';
+Choosing blocks:
+1. Start from every habit listed under "PLANNED FOR THIS DAY". Leave one out only if the request says so or it truly can't fit — then say so in "note".
+2. Add a habit from "OTHER HABITS" only if the request asks for it. Requests may describe habits loosely, by nickname or in another language (e.g. Bulgarian) — match them to the right hid.
+3. Use newActivities only for things the request needs that no habit covers (a meal, travel, a meeting, an errand). Never re-create a fixed event or a habit as a new activity. Give each one emoji as icon.
+4. Follow the user profile. If the request conflicts with the profile, the request wins.
 
-    // ── User profile — reads from Settings, falls back to built-in ──
-    const _savedProfile = (localStorage.getItem('dcmd_ai_profile')||'').trim();
-    const USER_PROFILE = _savedProfile || `
-ABOUT THIS USER:
-- Wake time: 07:00–09:00 (varies). Never schedule anything before 07:00.
-- Bedtime: 22:30–00:00. Wind-down begins ~22:00. Nothing cognitively demanding after 22:00.
-- Schedule varies a lot day to day. Today is ${dayName} — factor in day-specific constraints below.
+Timing rules:
+- 24h clock. sh/eh = hour 0–23, sm/em = minute in steps of 5. End is after start, on the same day (latest 23:55).
+- Duration is at least the habit's "min" unless the request says otherwise; with no minimum use 30–60 min.
+- Prefer a habit's "usual" time when it fits.
+- No overlaps — between blocks or with FIXED EVENTS — unless the request explicitly combines two things (then give both the same slot).
+- Nothing starts before EARLIEST START when one is given.
 
-FIXED ANCHORS (always schedule these unless user explicitly skips):
-- Daily meeting: 10:30–11:00 or 10:30–11:30 (duration varies; default to 11:00 if unspecified).
-  Add as newActivity {name:"Daily Meeting", icon:"📋", color:"blue", sh:10, sm:30, eh:11, em:0}.
-- Bedtime: protect the hour before bed as wind-down. No hard scheduled blocks after 22:00.
+"note": one or two short sentences in the language of the request (English if there is none): the shape of the day and anything that didn't fit.`;
 
-COMMUTE (Tue–Thu only):
-- User commutes to the office. ~1hr each direction.
-- Add travel blocks as newActivities: {name:"Commute to Office", icon:"🚆", color:"muted"} and {name:"Commute home", icon:"🚆", color:"muted"}.
-- On commute days, deep work may happen at the office — no separate travel needed for gym (gym is 2 min walk from office).
-- On Mon/Fri/weekend: gym requires ~5 min car or 15 min walk — add travel block if gym is scheduled.
+  const SYS_GENERATE = SYS_COMMON;
+  const SYS_REFINE = SYS_COMMON + `
 
-RUNNING (until 06 June 2026, then gym replaces or supplements):
-- Running: mornings only. Add 20–30 min travel/warm-up block before if needed.
-- From 06 June 2026 onwards: gym sessions in early afternoon, after daily meeting deep-work block.
-- Gym travel on office days (Tue–Thu): 2 min, no travel block needed.
-- Gym travel on home days: 5 min car or 15 min walk — add a travel block.
+You are adjusting an existing plan. Apply only the requested change, keep every other block exactly as it is, and return the complete updated plan (all blocks, not just the changed ones).`;
 
-DEEP WORK:
-- Preferred slot: after the daily meeting (≈11:00/11:30 onwards).
-- Aim for one long block (2–3h) before lunch or early afternoon.
-- Never fragment deep work with small tasks — protect it.
-
-MEALS:
-- Breakfast: shortly after wake, ~30min.
-- Lunch: 12:30–14:00 window, at least 45 min gap after any intense exercise.
-- Dinner: 18:30–20:00.
-- Never schedule exercise within 1h of a meal.
-
-HEALTH & RECOVERY:
-- Running is a morning activity — schedule before 10:00 if possible.
-- After intense exercise (running / gym) always add a recovery slot of at least 15–30 min.
-- If recovery activity exists in the habit list, use it. If not, add as newActivity.
-
-PRIORITIES (in order): 1. Fixed anchors  2. Deep work  3. Health  4. Admin/misc.
-When time is tight, protect deep work and health over admin tasks.
-`; // end of built-in fallback profile
-
-    return `You are a world-class productivity coach and personal assistant. Today is ${dayName}.
-
-${USER_PROFILE}
-
-The user has the following habits/activities in their app (scheduledToday=true means it was already set for today, false means it is available but not yet scheduled):
-${habitsStr}
-
-The user's instructions for today:
----
-${ctx}
----
-
-YOUR TASK:
-1. Read the user's instructions carefully. They may reference habits by description, nickname, or in another language — match to the correct hid using the name and sub fields.
-2. Select ONLY the habits the user wants today. Do NOT include habits not mentioned or clearly irrelevant.
-3. Assign precise start/end times satisfying every constraint the user stated (meal gaps, bedtime, meeting times, combined activities, durations, etc.).
-4. If the user asks to combine/overlap two activities (e.g. attend a call while driving), give them the same time slot and include both in schedule.
-5. Do NOT create newActivities unless absolutely nothing in the list matches what the user described.
-6. Respect all hard constraints exactly: minimum durations, gaps between meals, latest bedtime, earliest wake time, etc.
-
-TIMING RULES:
-- No overlapping blocks (unless explicitly combined by the user)
-- No blocks before the user's stated wake time
-- targetMinutes is a minimum duration — respect it unless user specifies otherwise
-- sm and em must be multiples of 5 (0,5,10,15,20,25,30,35,40,45,50,55)
-- sh and eh are 0-23 (24h format)
-
-OUTPUT: One raw JSON object only. No markdown fences, no backticks, no text before or after. Start with { end with }.
-
-{
-  "schedule": [
-    { "hid": "exact_hid_from_list", "sh": 9, "sm": 0, "eh": 11, "em": 0 }
-  ],
-  "newActivities": [],
-  "note": "One sentence summarising the full day plan."
-}
-
-Only use hids that exist in the habits list above. newActivities only if truly no match exists. Available colors: ${availableColors.join(', ')}.`;
+  function _getProfile(){
+    let p = (typeof D==='object' && D && typeof D._aiProfile==='string') ? D._aiProfile.trim() : '';
+    if(!p){
+      let local=''; try{ local=(localStorage.getItem('dcmd_ai_profile')||'').trim(); }catch(e){}
+      if(local && typeof D==='object' && D && D._aiProfile===undefined){ D._aiProfile = local; try{ sd(); }catch(e){} }  // one-time move to the synced account
+      p = local;
+    }
+    if(p.length > 6000) p = p.slice(0,6000) + '\n…(profile truncated)';
+    return p;
   }
 
+  function _buildContext(){
+    const dk  = _targetDate || TODAY_KEY;
+    const dt  = _dateFromKey(dk);
+    const out = [];
+    out.push(`DATE: ${dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${dk===TODAY_KEY?' (today)':''}`);
 
-  // ── Call Gemini API ────────────────────────────────────────────────
+    if(dk===TODAY_KEY){
+      const now = new Date();
+      const m = Math.ceil((now.getHours()*60 + now.getMinutes() + 5)/5)*5;
+      if(m < 23*60+30) out.push(`EARLIEST START: ${_hm(Math.floor(m/60), m%60)} (it is ${_hm(now.getHours(), now.getMinutes())} now — plan only the rest of the day unless the request says otherwise)`);
+    }
+
+    // Things already on the calendar that day — the AI must plan around them
+    const evs = (D._events && D._events[dk]) || [];
+    const timed = evs.filter(e=>e && e.sh!==undefined && e.sh!==null)
+                     .sort((a,b)=>(a.sh*60+(a.sm||0))-(b.sh*60+(b.sm||0)));
+    const allDay = evs.filter(e=>e && (e.sh===undefined || e.sh===null));
+    out.push('', 'FIXED EVENTS (already in the calendar — keep these times free):');
+    if(timed.length){
+      timed.forEach(e=>{
+        let end = '';
+        if(e.eh!==undefined && e.eh!==null) end = _hm(e.eh, e.em);
+        else { const t = e.sh*60+(e.sm||0)+(e.targetMinutes||60); end = _hm(Math.min(23,Math.floor(t/60)), t>=1440?55:t%60); }
+        out.push(`- ${_hm(e.sh,e.sm)}–${end} ${e.title||'Event'}`);
+      });
+    } else out.push('- none');
+    if(allDay.length) out.push(`ALL-DAY: ${allDay.map(e=>e.title).filter(Boolean).join('; ')}`);
+
+    // Habits: regular ones + activities that belong to this day.
+    // Old one-off AI activities from other days are left out (saves tokens).
+    const pool = (D._habits||[]).filter(h => h && (!h.isActivity || isSched(h,dt) || (h.days && h.days.length)));
+    const planned = pool.filter(h=>isSched(h,dt));
+    const others  = pool.filter(h=>!isSched(h,dt));
+    _promptHids = pool.map(h=>h.id);
+    const line = h => {
+      const p = [h.id, h.name];
+      const sub = (h.sub||'').trim();
+      if(sub && sub!=='AI-generated activity') p.push(sub.slice(0,80));
+      if(h.targetMinutes) p.push(`min ${h.targetMinutes}m`);
+      const t = getEffectiveTime(h, dk);
+      if(t && t.sh!==undefined && t.sh!==null) p.push(`usual ${fmtEffTime(t)}`);
+      return '- ' + p.join(' | ');
+    };
+    out.push('', 'HABITS PLANNED FOR THIS DAY (hid | name | details):');
+    out.push(planned.length ? planned.map(line).join('\n') : '- none');
+    if(others.length){
+      out.push('', 'OTHER HABITS (add only if the request asks):');
+      out.push(others.map(line).join('\n'));
+    }
+
+    out.push('', 'USER PROFILE:', _getProfile() || DEFAULT_PROFILE);
+    return out.join('\n');
+  }
+
+  function _schema(){
+    const T = {type:'integer', minimum:0, maximum:23};
+    const M = {type:'integer', minimum:0, maximum:55};
+    const hid = _promptHids.length ? {type:'string', enum:[...new Set(_promptHids)]} : {type:'string'};
+    return {
+      type:'object',
+      properties:{
+        schedule:{ type:'array', items:{ type:'object',
+          properties:{ hid, sh:T, sm:M, eh:T, em:M }, required:['hid','sh','sm','eh','em'] } },
+        newActivities:{ type:'array', items:{ type:'object',
+          properties:{ name:{type:'string'}, icon:{type:'string'}, color:{type:'string', enum:AIP_COLORS}, sh:T, sm:M, eh:T, em:M },
+          required:['name','icon','color','sh','sm','eh','em'] } },
+        note:{ type:'string' }
+      },
+      required:['schedule','newActivities','note']
+    };
+  }
+
+  // ── Clean up whatever the model returned ───────────────────────────
+  // Drops unknown/duplicate habits, rounds to 5 min, fixes end<=start,
+  // and flags overlaps so the user sees them before importing.
+  function _normalizePlan(p){
+    if(!p || typeof p!=='object') throw new Error('Empty plan');
+    if(!Array.isArray(p.schedule)) p.schedule = Array.isArray(p.day_plan) ? p.day_plan : null;
+    if(!Array.isArray(p.schedule)) throw new Error('Missing schedule array');
+    if(!Array.isArray(p.newActivities)) p.newActivities = [];
+
+    const fixTime = (o, dflt) => {
+      const sh = parseInt(o.sh,10); if(isNaN(sh) || sh<0 || sh>23) return false;
+      const r5 = v => Math.round(Math.max(0, Math.min(59, parseInt(v,10)||0))/5)*5;
+      let s = sh*60 + r5(o.sm);
+      const eh = parseInt(o.eh,10);
+      let e = isNaN(eh) ? NaN : eh*60 + r5(o.em);
+      if(isNaN(e) || e<=s) e = s + dflt;
+      s = Math.min(s, 23*60+50); e = Math.min(e, 23*60+55); if(e<=s) e = s+5;
+      o.sh=Math.floor(s/60); o.sm=s%60; o.eh=Math.floor(e/60); o.em=e%60;
+      return true;
+    };
+
+    const seen = new Set();
+    p.schedule = p.schedule.filter(s=>{
+      if(!s) return false;
+      const h = (D._habits||[]).find(x=>x.id===s.hid);
+      if(!h || seen.has(s.hid)) return false;
+      seen.add(s.hid);
+      return fixTime(s, Math.max(15, h.targetMinutes||30));
+    }).map(s=>({hid:s.hid, sh:s.sh, sm:s.sm, eh:s.eh, em:s.em}));
+
+    p.newActivities = p.newActivities.filter(a=>a && String(a.name||'').trim() && fixTime(a, 30))
+      .map(a=>({ name:String(a.name).trim().slice(0,60), icon:(a.icon||'✨').toString().slice(0,4),
+                 color: AIP_COLORS.includes(a.color) ? a.color : 'muted', sh:a.sh, sm:a.sm, eh:a.eh, em:a.em }));
+
+    p.note = typeof p.note==='string' ? p.note.trim() : '';
+    const warn = _overlapWarning(p);
+    if(warn) p.note = (p.note ? p.note+' ' : '') + warn;
+    return { schedule:p.schedule, newActivities:p.newActivities, note:p.note };
+  }
+
+  function _overlapWarning(p){
+    const dk = _targetDate || TODAY_KEY;
+    const blocks = [
+      ...p.schedule.map(s=>({n:((D._habits||[]).find(h=>h.id===s.hid)||{}).name||s.hid, s:s.sh*60+s.sm, e:s.eh*60+s.em})),
+      ...p.newActivities.map(a=>({n:a.name, s:a.sh*60+a.sm, e:a.eh*60+a.em})),
+      ...((D._events && D._events[dk])||[]).filter(e=>e && e.sh!=null && e.eh!=null)
+          .map(e=>({n:e.title||'event', s:e.sh*60+(e.sm||0), e:e.eh*60+(e.em||0), fixed:true}))
+    ].sort((a,b)=>a.s-b.s);
+    for(let i=0;i<blocks.length;i++){
+      for(let j=i+1;j<blocks.length;j++){
+        const a=blocks[i], b=blocks[j];
+        if(b.s >= a.e) break;
+        if(a.fixed && b.fixed) continue;
+        if(a.s===b.s && a.e===b.e) continue;          // same slot = combined on purpose
+        const f = x => `${x.n} ${_hm(Math.floor(x.s/60),x.s%60)}–${_hm(Math.floor(x.e/60),x.e%60)}`;
+        return `⚠ Overlap: ${f(a)} and ${f(b)} — drag one to fix.`;
+      }
+    }
+    return '';
+  }
+
+  function _parseAnswer(res){
+    let raw = res.text || '';
+    if(res.finishReason==='MAX_TOKENS') raw = _closeJSON(raw);
+    return _normalizePlan(_robustParseJSON(raw));
+  }
+
+  // ── Generate ───────────────────────────────────────────────────────
   async function _generate(){
-    const apiKey = (localStorage.getItem(KEY_GEMINI)||'').trim();
-    const errEl  = $id('aipStep1Error');
+    const errEl   = $id('aipStep1Error');
     const noKeyEl = $id('aipStep1NoKey');
     errEl.style.display='none';
     if(noKeyEl) noKeyEl.style.display='none';
 
-    if(!apiKey){
+    if(!DCGemini.getKey()){
       if(noKeyEl){ noKeyEl.style.display='block'; }
       else { errEl.textContent='No Gemini API key saved. Open Settings (profile button) to add one.'; errEl.style.display='block'; }
       return;
     }
 
+    _abortInFlight();
+    const seq = _genSeq;
+    _genAbort = new AbortController();
     _showStep(2);
-    _setThinkLabel('Connecting to Gemini…');
+    _setThinkLabel('Planning your day…');
     _appendStreamLog('');
 
-    const prompt = _buildPrompt();
+    _lastRequest = ($id('aipContextTa').value||'').trim();
+    const prompt = _buildContext() + '\n\nREQUEST:\n' + (_lastRequest || '(nothing extra — plan the habits above sensibly)');
 
-    let raw = '';
+    let res;
     try{
-      _setThinkLabel('Scheduling your day…');
-
-      // Try gemini-2.5-flash first, fall back to gemini-1.5-flash
-      const GEMINI_MODEL = 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 8192
-          }
-        })
+      res = await DCGemini.generate({
+        system: SYS_GENERATE, prompt, schema: _schema(),
+        temperature: 0.3, maxOutputTokens: 4096, signal: _genAbort.signal,
+        onModel: m => { if(seq===_genSeq) _appendStreamLog('model: '+m); }
       });
-
-      if(!resp.ok){
-        let errMsg = 'Gemini API error ' + resp.status;
-        try{
-          const errBody = await resp.json();
-          errMsg = errBody?.error?.message || errMsg;
-        }catch{}
-        throw new Error(errMsg);
-      }
-
-      _setThinkLabel("Reading Gemini's plan…");
-      const body = await resp.json();
-      raw = body?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      _appendStreamLog(raw.slice(0,120));
-
     } catch(err){
+      if(seq!==_genSeq || err.kind==='abort') return;
       _showStep(1);
       errEl.textContent = err.message || 'Request failed. Check your API key in Settings.';
       errEl.style.display='block';
       return;
     }
+    if(seq!==_genSeq) return;   // closed or cancelled meanwhile
 
-    // ── Robust JSON extraction ─────────────────────────────────────
     let parsed;
     try{
-      parsed = _robustParseJSON(raw);
-
-      // Ensure schedule array exists
-      if(!Array.isArray(parsed.schedule)){
-        if(parsed.day_plan && Array.isArray(parsed.day_plan)) parsed.schedule = parsed.day_plan;
-        else throw new Error('Missing schedule array in JSON.');
-      }
-      if(!parsed.newActivities) parsed.newActivities = [];
-
+      parsed = _parseAnswer(res);
     } catch(err){
       _showStep(1);
-      errEl.textContent = "Could not parse Gemini's response. Try again. ("+err.message+")";
+      errEl.textContent = "Couldn't read Gemini's answer — please try again. ("+err.message+")";
       errEl.style.display='block';
       return;
     }
 
+    _lastMeta = res;
     _pendingSchedule = parsed;
     _renderPreview();
     _showStep(3);
@@ -14539,7 +14842,7 @@ Only use hids that exist in the habits list above. newActivities only if truly n
     });
 
     $id('aipPreviewCount').textContent =
-      `${(p.schedule||[]).length} habits${(p.newActivities||[]).length?' + '+(p.newActivities||[]).length+' new':''} · drag to reschedule`;
+      `${(p.schedule||[]).length} habits${(p.newActivities||[]).length?' + '+(p.newActivities||[]).length+' new':''} · drag to reschedule${_metaLabel()}`;
 
     const tl = $id('aipTimeline');
     tl._items = items;
@@ -14829,132 +15132,65 @@ Only use hids that exist in the habits list above. newActivities only if truly n
   async function _refineWithAI(){
     const refineInput = $id('aipRefineInput');
     const refineTxt = (refineInput.value||'').trim();
-    if(!refineTxt) return;
+    if(!refineTxt || !_pendingSchedule) return;
 
-    const apiKey = (localStorage.getItem(KEY_GEMINI)||'').trim();
-    if(!apiKey){
+    if(!DCGemini.getKey()){
       showToast('⚠ No Gemini API key — add one in Settings');
       return;
     }
 
-    const refineBtn    = $id('aipRefineBtn');
-    const refineThink  = $id('aipRefineThinking');
-    refineBtn.disabled  = true;
+    const refineBtn   = $id('aipRefineBtn');
+    const refineThink = $id('aipRefineThinking');
+    refineBtn.disabled = true;
     refineThink.style.display = 'block';
 
-    const currentScheduleStr = JSON.stringify(_pendingSchedule, null, 2);
+    // Current plan as short lines (far fewer tokens than the JSON dump)
+    const p = _pendingSchedule;
+    const rows = [
+      ...(p.schedule||[]).map(s=>{
+        const h=(D._habits||[]).find(x=>x.id===s.hid);
+        return {k:s.sh*60+(s.sm||0), t:`- ${_hm(s.sh,s.sm)}–${_hm(s.eh,s.em)} habit hid=${s.hid} (${h?h.name:s.hid})`};
+      }),
+      ...(p.newActivities||[]).map(a=>({k:a.sh*60+(a.sm||0),
+        t:`- ${_hm(a.sh,a.sm)}–${_hm(a.eh,a.em)} new activity "${a.name}" icon ${a.icon||'✨'} color ${a.color||'muted'}`}))
+    ].sort((a,b)=>a.k-b.k).map(r=>r.t);
 
-    // Day name for this schedule's target date
-    const _refineDt = _targetDate ? _dateFromKey(_targetDate) : new Date();
-    const dayName = _refineDt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+    const prompt = _buildContext()
+      + (_lastRequest ? `\n\nORIGINAL REQUEST:\n${_lastRequest}` : '')
+      + `\n\nCURRENT PLAN:\n${rows.length ? rows.join('\n') : '- empty'}`
+      + `\n\nCHANGE REQUEST:\n${refineTxt}`;
 
-    // Build the list of known habit IDs so Gemini knows what's valid
-    const knownHids = (D._habits||[]).map(h=>`${h.id} (${h.name})`).join(', ');
-    const availableColors = ['amber','teal','blue','green','purple','red','pink','muted'];
+    _abortInFlight();
+    const seq = _genSeq;
+    _genAbort = new AbortController();
+    const done = () => { refineBtn.disabled=false; refineThink.style.display='none'; };
 
-    const _savedProfileR = (localStorage.getItem('dcmd_ai_profile')||'').trim();
-    const _profileRules = _savedProfileR ||
-      `- Wake 07:00–09:00. Bedtime ~22:30–00:00. Nothing demanding after 22:00.
-- Daily meeting 10:30–11:00/11:30 is fixed. Deep work after it.
-- Running = morning only. Gym (from 06 Jun 2026) = early afternoon.
-- Commute days (Tue–Thu): 1hr each way. Gym is 2min from office, no travel needed.
-- Home days: gym needs a 5–15min travel block.
-- Always add travel blocks before gym on home days, and recovery blocks after exercise.
-- Never overlap blocks (unless user explicitly asks to combine).`;
-
-    const refinePrompt = `You are a scheduling assistant refining an existing day plan.
-Today is ${dayName}.
-
-KEY USER RULES (always respect these):
-${_profileRules}
-
-CURRENT SCHEDULE JSON:
-${currentScheduleStr}
-
-KNOWN HABIT IDs: ${knownHids}
-
-USER'S ADJUSTMENT REQUEST:
-"${refineTxt}"
-
-RULES:
-- Apply ONLY what the user asked for. Keep all other items unchanged.
-- "schedule" contains existing habits from the app, referenced by their hid.
-- "newActivities" are one-off blocks NOT in the habit list (meetings, travel, custom events). Add new ones freely when the user asks.
-- Times use 24h integers: sh=start hour (0-23), sm=start minute (0/5/10…55), eh=end hour, em=end minute.
-- sm and em MUST be multiples of 5.
-- No overlapping time blocks (unless user explicitly combines two).
-- If the user mentions something that has no matching hid, add it to newActivities with a name, icon, color (from: ${availableColors.join(', ')}), sh, sm, eh, em.
-
-OUTPUT: One raw JSON object, NO markdown fences, NO backticks, NO prose before or after. Start with { end with }.
-
-EXACT FORMAT:
-{
-  "schedule": [
-    { "hid": "exact_hid", "sh": 9, "sm": 0, "eh": 10, "em": 30 }
-  ],
-  "newActivities": [
-    { "name": "Travel to gym", "icon": "🚗", "color": "muted", "sh": 8, "sm": 30, "eh": 9, "em": 0 }
-  ],
-  "note": "One sentence summary of the updated plan."
-}`;
-
-    let raw='';
+    let res;
     try{
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(url, {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({
-          contents:[{parts:[{text:refinePrompt}]}],
-          generationConfig:{
-            temperature:0.2,
-            maxOutputTokens:8192,
-            responseMimeType:"application/json"
-          }
-        })
+      res = await DCGemini.generate({
+        system: SYS_REFINE, prompt, schema: _schema(),
+        temperature: 0.2, maxOutputTokens: 4096, signal: _genAbort.signal
       });
-      if(!resp.ok){
-        let msg='Gemini error '+resp.status;
-        try{ const eb=await resp.json(); msg=eb?.error?.message||msg; }catch{}
-        throw new Error(msg);
-      }
-      const body = await resp.json();
-      const candidate = body?.candidates?.[0];
-      const finishReason = candidate?.finishReason || '';
-      raw = (candidate?.content?.parts||[]).map(p=>p.text||'').join('') || '';
-      if(!raw && finishReason === 'SAFETY') throw new Error('Blocked by safety filter');
-      if(finishReason === 'MAX_TOKENS') raw = _closeJSON(raw);
     } catch(err){
-      showToast('⚠ Refine failed: '+err.message);
-      refineBtn.disabled=false; refineThink.style.display='none';
+      if(seq===_genSeq && err.kind!=='abort') showToast('⚠ Refine failed: '+err.message);
+      done();
       return;
     }
+    if(seq!==_genSeq){ done(); return; }
 
+    const noteEl = $id('aipAiNote');
     try{
-      const parsed = _robustParseJSON(raw);
-      if(!Array.isArray(parsed.schedule)){
-        if(Array.isArray(parsed.day_plan)) parsed.schedule=parsed.day_plan;
-        else throw new Error('Missing schedule array');
-      }
-      if(!Array.isArray(parsed.newActivities)) parsed.newActivities=[];
-      _pendingSchedule = parsed;
+      _pendingSchedule = _parseAnswer(res);
+      _lastMeta = res;
       _renderPreview();
-      refineInput.value='';
-      // Clear any previous error note
-      const noteEl=$id('aipAiNote');
-      if(_pendingSchedule.note){ noteEl.textContent=_pendingSchedule.note; noteEl.style.display='block'; }
-      else { noteEl.style.display='none'; }
+      refineInput.value = '';
       showToast('🤖 Schedule refined!');
     } catch(err){
-      // Show detail inline so user can see exactly what went wrong
-      const noteEl=$id('aipAiNote');
-      noteEl.textContent='⚠ Parse error ('+err.message+'). Raw: '+raw.slice(0,300);
-      noteEl.style.display='block';
-      showToast('⚠ Refine parse error — see note below');
+      noteEl.textContent = "⚠ Couldn't read Gemini's answer ("+err.message+"). Try rephrasing the change.";
+      noteEl.style.display = 'block';
+      showToast('⚠ Refine failed — see note below');
     }
-
-    refineBtn.disabled=false;
-    refineThink.style.display='none';
+    done();
   }
 
   // ── Close truncated JSON (MAX_TOKENS recovery) ────────────────────
@@ -15056,6 +15292,17 @@ EXACT FORMAT:
     (p.newActivities||[]).forEach(a=>{
       if(!a.name) return;
       if(!_sanTime(a)) return;
+      // Re-use an earlier AI activity with the same name (e.g. "Commute",
+      // "Lunch") instead of piling up duplicates on every import.
+      const nameLow = a.name.trim().toLowerCase();
+      const existing = (D._habits||[]).find(h=>h.isActivity && h.sub==='AI-generated activity' && (h.name||'').trim().toLowerCase()===nameLow);
+      if(existing){
+        existing.oneTimeDates = Array.isArray(existing.oneTimeDates) ? existing.oneTimeDates : [];
+        if(!existing.oneTimeDates.includes(_targetDate)) existing.oneTimeDates.push(_targetDate);
+        setDayTime(existing.id, _targetDate, a.sh, a.sm||0, a.eh, a.em||0);
+        addedActivities++;
+        return;
+      }
       const newId = 'ai_act_'+ Date.now()+'_'+Math.floor(Math.random()*1000);
       const newHabit = {
         id: newId,
