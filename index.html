@@ -6168,7 +6168,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
         <button class="settings-key-toggle" id="settingsKeyToggle" title="Show/hide">👁</button>
       </div>
       <div class="settings-key-hint">
-        Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> (sign in with Google → Create API key). Free daily limits depend on the model — see <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">your limits</a>. The key stays on this device only.
+        Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> (sign in with Google → Create API key). Free daily limits depend on the model — see <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">your limits</a>. When you're signed in, the key is saved privately to your account and works on all your devices. To remove it, clear the field and tap Save Key.
       </div>
       <div style="display:flex;gap:8px;">
         <button class="settings-save-key-btn" id="settingsSaveKeyBtn" style="flex:1;">Save Key</button>
@@ -7219,6 +7219,8 @@ function _subscribeRealtime(){
 // ── Logout ────────────────────────────────────────────────────────────
 async function _logout(){
   if(_sbRealtime && _sb){ _sb.removeChannel(_sbRealtime); _sbRealtime=null; }
+  // The Gemini key lives in the account — drop this device's copy so the next person doesn't inherit it
+  if(_sb && !_localMode && window.DCGemini) window.DCGemini.forgetLocalKey();
   if(_sb && !_localMode) await _sb.auth.signOut();
   if(_localMode){
     try{ localStorage.removeItem('dcmd_local_session'); }catch(e){}
@@ -7283,6 +7285,8 @@ async function _bootUser(user, ov){
   });
   await sd(); // ensure row exists in DB
   _subscribeRealtime();
+  // Pull the Gemini key from the account (or upload this device's key once) — non-blocking
+  if(window.DCGemini) window.DCGemini.syncFromAccount().catch(()=>{});
   _setNavUser(_currentUser);
   render(); renderTodos(); renderNotesDate();
   // Hand off overlay dismissal to the GCal handler.
@@ -12431,6 +12435,10 @@ async function _applyDataPack(raw){
     // Populate key field (masked)
     const keyInp = document.getElementById('settingsGeminiKey');
     if(keyInp) keyInp.value = localStorage.getItem(KEY_GEMINI)||'';
+    // Key added on another device? Fetch it from the account and fill the field.
+    if(keyInp && !keyInp.value && window.DCGemini){
+      window.DCGemini.syncFromAccount().then(k=>{ if(k && !keyInp.value) keyInp.value = k; }).catch(()=>{});
+    }
     // Populate model picker
     const modelSel = document.getElementById('settingsGeminiModel');
     if(modelSel && window.DCGemini){
@@ -12526,12 +12534,21 @@ async function _applyDataPack(raw){
     try{ if(val) localStorage.setItem('dcmd_assembly_apikey', val); else localStorage.removeItem('dcmd_assembly_apikey'); }catch(e){}
     if(st){ st.textContent = val ? '✓ Voice key saved.' : '✓ Key cleared — browser speech will be used.'; st.style.color = 'var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2500); }
   });
-  wire('settingsSaveKeyBtn','click',()=>{
+  const _keySavedMsg = r => r.synced ? 'Saved to your account — works on all your devices.'
+                         : r.local ? 'Saved on this device (local mode has no account to sync to).'
+                         : 'Saved on this device, but couldn\'t sync to your account' + (r.error ? ' ('+r.error+')' : '') + '.';
+  wire('settingsSaveKeyBtn','click',async()=>{
     const val = (document.getElementById('settingsGeminiKey')?.value||'').trim();
     const st  = document.getElementById('settingsKeyStatus');
-    if(!val){ if(st){ st.textContent='⚠ Key is empty.'; st.style.color='var(--red)'; } return; }
-    try{ localStorage.setItem(KEY_GEMINI, val); }catch(e){}
-    if(st){ st.textContent='✓ Key saved.'; st.style.color='var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2500); }
+    const had = window.DCGemini ? window.DCGemini.getKey() : (localStorage.getItem(KEY_GEMINI)||'');
+    if(!val && !had){ if(st){ st.textContent='⚠ Key is empty.'; st.style.color='var(--red)'; } return; }
+    if(!window.DCGemini){ try{ localStorage.setItem(KEY_GEMINI, val); }catch(e){} return; }
+    if(st){ st.textContent='Saving…'; st.style.color='var(--muted)'; }
+    const r = await window.DCGemini.saveKey(val);   // empty field + Save = remove the key everywhere
+    if(st){
+      st.textContent = !val ? '✓ Key removed' + (r.synced ? ' from your account.' : '.') : '✓ ' + _keySavedMsg(r);
+      st.style.color = (r.synced || r.local) ? 'var(--green)' : 'var(--amber)';
+    }
   });
   wire('settingsTestKeyBtn','click',async()=>{
     const btn = document.getElementById('settingsTestKeyBtn');
@@ -12543,8 +12560,8 @@ async function _applyDataPack(raw){
     if(st){ st.textContent='Testing…'; st.style.color='var(--muted)'; }
     try{
       const model = await window.DCGemini.testKey(val);
-      try{ localStorage.setItem(KEY_GEMINI, val); }catch(e){}
-      if(st){ st.textContent=`✓ Key works and is saved — using ${model}.`; st.style.color='var(--green)'; }
+      const r = await window.DCGemini.saveKey(val);
+      if(st){ st.textContent=`✓ Key works (using ${model}). ${_keySavedMsg(r)}`; st.style.color=(r.synced||r.local)?'var(--green)':'var(--amber)'; }
     }catch(err){
       if(st){ st.textContent='⚠ '+(err.message||'Test failed.'); st.style.color='var(--red)'; }
     }
@@ -14197,6 +14214,52 @@ window.DCGemini = (function(){
   };
   const getKey   = () => ls.get(K_KEY).trim();
   const getModel = () => ls.get(K_MODEL) || 'auto';
+
+  // ── Account sync ────────────────────────────────────────────────────
+  // The key is stored in the signed-in user's Supabase Auth metadata:
+  // private to that user, NOT in the user_data table, NOT in data exports.
+  // '' in the account means "removed"; a missing field means "never synced".
+  const K_OWNER = 'dcmd_gemini_key_owner';   // account the local copy belongs to
+  const _cloud = () => (typeof _sb!=='undefined' && _sb && typeof _localMode!=='undefined' && !_localMode
+                        && typeof _sbUserId!=='undefined' && _sbUserId) ? true : false;
+
+  async function saveKey(val){
+    val = (val||'').trim();
+    ls.set(K_KEY, val); ls.set(K_LIST, '');
+    if(!_cloud()) return { synced:false, local:true };
+    ls.set(K_OWNER, _sbUserId);
+    try{
+      const { error } = await _sb.auth.updateUser({ data:{ gemini_key: val } });
+      return error ? { synced:false, error:error.message } : { synced:true };
+    }catch(e){ return { synced:false, error:(e && e.message) || String(e) }; }
+  }
+
+  let _pulling = null;
+  function syncFromAccount(){
+    if(!_cloud()) return Promise.resolve(getKey());
+    if(_pulling) return _pulling;
+    _pulling = (async()=>{
+      let local = getKey();
+      const owner = ls.get(K_OWNER);
+      if(local && owner && owner!==_sbUserId){ ls.set(K_KEY,''); ls.set(K_LIST,''); local=''; }  // another account's key
+      try{
+        const { data, error } = await _sb.auth.getUser();
+        if(error || !data || !data.user) return local;
+        const meta = data.user.user_metadata || {};
+        if(Object.prototype.hasOwnProperty.call(meta, 'gemini_key')){
+          const remote = String(meta.gemini_key||'').trim();
+          if(remote!==local){ ls.set(K_KEY, remote); ls.set(K_LIST,''); }
+          ls.set(K_OWNER, _sbUserId);
+          return remote;
+        }
+        if(local) await saveKey(local);      // key saved on this device before sync existed → upload once
+        return local;
+      }catch(e){ return local; }
+    })().finally(()=>{ _pulling = null; });
+    return _pulling;
+  }
+
+  function forgetLocalKey(){ [K_KEY,K_OWNER,K_LIST,K_LAST].forEach(k=>ls.set(k,'')); }
   const setModel = id => ls.set(K_MODEL, id==='auto' ? '' : id);
   const sleep    = ms => new Promise(r=>setTimeout(r,ms));
 
@@ -14293,7 +14356,8 @@ window.DCGemini = (function(){
 
   // opts: { prompt, system, schema, temperature, maxOutputTokens, signal, onModel, key, acceptEmpty }
   async function generate(opts){
-    const key = (opts.key||getKey()).trim();
+    let key = (opts.key||getKey()).trim();
+    if(!key && !opts.key) key = String(await syncFromAccount()||'').trim();   // maybe added on another device
     if(!key) throw GeminiError('No Gemini API key saved. Open Settings (profile button) to add one.', 'nokey');
     const chain = await modelChain(key);
     const errors = [];
@@ -14365,7 +14429,8 @@ window.DCGemini = (function(){
     return r.model;
   }
 
-  return { getKey, getModel, setModel, CHOICES, generate, listModels, testKey, modelChain };
+  return { getKey, getModel, setModel, CHOICES, generate, listModels, testKey, modelChain,
+           saveKey, syncFromAccount, forgetLocalKey, isCloud:_cloud };
 })();
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -14524,6 +14589,9 @@ window.DCGemini = (function(){
     const hasKey = !!DCGemini.getKey();
     const noKeyEl = $id('aipStep1NoKey');
     if(noKeyEl) noKeyEl.style.display = hasKey ? 'none' : 'block';
+    if(!hasKey){   // maybe saved on another device → fetch from the account
+      DCGemini.syncFromAccount().then(k=>{ if(k && noKeyEl) noKeyEl.style.display='none'; }).catch(()=>{});
+    }
     $id('aipStep1Error').style.display='none';
     $id('aipCancelBtn').style.display='';
     _showStep(1);
@@ -14747,6 +14815,7 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
     errEl.style.display='none';
     if(noKeyEl) noKeyEl.style.display='none';
 
+    if(!DCGemini.getKey()) await DCGemini.syncFromAccount().catch(()=>{});
     if(!DCGemini.getKey()){
       if(noKeyEl){ noKeyEl.style.display='block'; }
       else { errEl.textContent='No Gemini API key saved. Open Settings (profile button) to add one.'; errEl.style.display='block'; }
@@ -15134,6 +15203,7 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
     const refineTxt = (refineInput.value||'').trim();
     if(!refineTxt || !_pendingSchedule) return;
 
+    if(!DCGemini.getKey()) await DCGemini.syncFromAccount().catch(()=>{});
     if(!DCGemini.getKey()){
       showToast('⚠ No Gemini API key — add one in Settings');
       return;
