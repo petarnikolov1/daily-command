@@ -11,6 +11,7 @@
 <title>Daily Command</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
@@ -2858,6 +2859,15 @@ body > *{position:relative;z-index:1;}
 .todo-item.ord-locked .ti-cb{border-style:dashed;cursor:not-allowed;font-size:.45rem;}
 .ti-act.ord{color:var(--teal2);}
 .ti-act:disabled{opacity:.3;cursor:default;}
+/* Drag-and-drop steps */
+.tl-ord .todo-item{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.tl-ord .todo-item .ti-cb,.tl-ord .todo-item .ti-more,.tl-ord .todo-item .ti-right{cursor:pointer;}
+.ti-ghost{opacity:.35;border-style:dashed !important;border-color:var(--teal) !important;background:rgba(31,122,140,0.08) !important;}
+.ti-ghost>*{visibility:hidden;}
+.ti-chosen{border-color:var(--teal) !important;}
+.ti-drag,.todo-item.sortable-fallback{opacity:.97 !important;cursor:grabbing !important;border-color:var(--teal) !important;
+  background:#07384b !important;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(31,122,140,.5);transform:rotate(1.2deg) scale(1.02);}
+body.todo-dragging,body.todo-dragging *{cursor:grabbing !important;}
 /* Task actions open in a row under the task via ⋯ — the text keeps the full width */
 .todo-item{grid-template-columns:8px 18px 1fr 26px;}
 .todo-item.ord-item{grid-template-columns:8px 20px 18px 1fr 26px;}
@@ -9940,6 +9950,9 @@ function renderTestResults(){
 const _escH = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const _todoOrdOpen = {};   // lists where the user opened an empty "In order" section
 let _todoActsOpen = null;  // id of the task whose action row (⋯) is open
+let _todoSortables = [];   // SortableJS instances for the "In order" lists
+let _todoDragging = false, _todoRenderPending = false;
+const _canDragSteps = () => typeof Sortable !== 'undefined';
 function _ordSorted(col){ return (D._todos[col]||[]).filter(t=>t.ordered).sort((a,b)=>(a.seq||0)-(b.seq||0)); }
 function _renumber(col){ _ordSorted(col).forEach((t,i)=>{ t.seq=i+1; }); }
 const TODO_COLS=[
@@ -9964,7 +9977,7 @@ function _todoItemHTML(t, col, o){
               <option value="low"${t.priority==='low'?' selected':''}>🟢L</option>
             </select>`;
   const ordBtns=o.ordered
-    ? `<button class="ti-act" data-act="up" title="Move up"${o.first?' disabled':''}>▲</button><button class="ti-act" data-act="down" title="Move down"${o.last?' disabled':''}>▼</button><button class="ti-act ord" data-act="toAny" title="Move to Any order">→Any order</button>`
+    ? `${_canDragSteps()?'':`<button class="ti-act" data-act="up" title="Move up"${o.first?' disabled':''}>▲</button><button class="ti-act" data-act="down" title="Move down"${o.last?' disabled':''}>▼</button>`}<button class="ti-act ord" data-act="toAny" title="Move to Any order">→Any order</button>`
     : `<button class="ti-act ord" data-act="toOrd" title="Add as the last step In order">→In order</button>`;
   const cls=['todo-item'];
   if(t.done) cls.push('done-item');
@@ -9985,7 +9998,10 @@ function _todoItemHTML(t, col, o){
 }
 
 function renderTodos(){
-  const layout=document.getElementById('todoLayout');if(!layout)return;layout.innerHTML='';
+  const layout=document.getElementById('todoLayout');if(!layout)return;
+  if(_todoDragging){ _todoRenderPending=true; return; }   // e.g. live sync arrived mid-drag
+  _todoSortables.forEach(x=>{ try{x.destroy();}catch(e){} }); _todoSortables=[];
+  layout.innerHTML='';
   const priO={high:0,med:1,low:2};
   TODO_COLS.forEach(col=>{
     const items=D._todos[col.key]||[];
@@ -10002,7 +10018,7 @@ function renderTodos(){
       <div class="tc-hdr"><h3 style="color:${col.color}">${col.label}</h3><span class="tc-badge">${open} open</span></div>
       ${showOrd?`
       <div class="tc-sec ord">
-        <div class="tc-sub"><span><b>🔢 In order</b> <span class="tc-sub-hint">one after another</span></span>${ord.length?`<span class="tc-sub-hint">${ordDone}/${ord.length} done</span>`:''}</div>
+        <div class="tc-sub"><span><b>🔢 In order</b> <span class="tc-sub-hint">${ord.length>1&&_canDragSteps()?'hold &amp; drag to reorder':'one after another'}</span></span>${ord.length?`<span class="tc-sub-hint">${ordDone}/${ord.length} done</span>`:''}</div>
         <div class="tl-ord">${ord.map((t,i)=>_todoItemHTML(t,col.key,{ordered:true,num:i+1,first:i===0,last:i===ord.length-1,next:i===firstOpen,locked:!t.done&&firstOpen>=0&&i>firstOpen})).join('')}</div>
         <div class="ti-add-row" style="margin:6px 0 0;">
           <input class="ti-inp" id="tio-${col.key}" type="text" placeholder="Add step ${ord.length+1}...">
@@ -10033,10 +10049,39 @@ function renderTodos(){
       else if(act==='toOrd') setOrdered(col.key,id,true);
       else if(act==='toAny') setOrdered(col.key,id,false);
     });
+    const ordList=div.querySelector('.tl-ord');
+    if(ordList && ord.length>1 && _canDragSteps()) _todoSortables.push(_makeStepSortable(ordList,col.key));
     div.querySelector(`#ti-${col.key}`).addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(col.key,false);});
     div.querySelector(`#tio-${col.key}`)?.addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(col.key,true);});
     div.querySelectorAll('.pri-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[col.key]||[]).find(x=>x.id===el.dataset.id);if(t){t.priority=el.value;sd();renderTodos();}}));
     div.querySelectorAll('.color-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[col.key]||[]).find(x=>x.id===el.dataset.id);if(t){t.color=el.value;sd();renderTodos();renderProgCharts();}}));
+  });
+}
+
+// Drag-and-drop for "In order" steps. Mouse: grab anywhere on the step.
+// Touch: hold ~0.2 s, then drag (a quick swipe still scrolls the page).
+function _makeStepSortable(listEl,col){
+  return new Sortable(listEl,{
+    draggable:'.todo-item',
+    filter:'.ti-cb, .ti-more, .ti-right, button, select, input',
+    preventOnFilter:false,            // taps on the checkbox / ⋯ still work
+    delay:200, delayOnTouchOnly:true, touchStartThreshold:6,
+    forceFallback:true, fallbackOnBody:true, fallbackTolerance:4,
+    animation:200, easing:'cubic-bezier(.2,.8,.2,1)',
+    ghostClass:'ti-ghost', chosenClass:'ti-chosen', dragClass:'ti-drag',
+    scroll:true, scrollSensitivity:70, scrollSpeed:12, bubbleScroll:true,
+    onChoose(evt){ if(evt.originalEvent && /touch|pen/.test(evt.originalEvent.pointerType||evt.originalEvent.type)) { try{navigator.vibrate&&navigator.vibrate(12);}catch(e){} } },
+    onStart(){ _todoDragging=true; document.body.classList.add('todo-dragging'); },
+    onEnd(evt){
+      _todoDragging=false; document.body.classList.remove('todo-dragging');
+      if(evt.oldIndex!==evt.newIndex && evt.oldIndex!=null && evt.newIndex!=null){
+        const ord=_ordSorted(col);
+        const [moved]=ord.splice(evt.oldIndex,1);
+        if(moved){ ord.splice(evt.newIndex,0,moved); ord.forEach((t,k)=>{t.seq=k+1;}); sd(); }
+      }
+      _todoRenderPending=false;
+      renderTodos();
+    }
   });
 }
 
