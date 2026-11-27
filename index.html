@@ -2843,6 +2843,32 @@ body > *{position:relative;z-index:1;}
   background:rgba(31,122,140,0.06);border:0.5px solid var(--border);color:var(--text);
   border-radius:5px;padding:3px 5px;font-family:'JetBrains Mono',monospace;font-size:.6rem;outline:none;cursor:pointer;
 }
+/* ── TODO: "In order" steps ── */
+.tc-sub{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 6px;font-family:'JetBrains Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);}
+.tc-sub b{font-weight:600;color:var(--text-mid);}
+.tc-sub-hint{text-transform:none;letter-spacing:0;font-size:.6rem;opacity:.85;}
+.tc-sec.ord{padding:8px 8px 9px;margin-bottom:12px;border-radius:10px;border:0.5px dashed var(--border-mid);background:rgba(31,122,140,0.035);}
+.ti-add-ord-link{display:block;width:100%;text-align:left;background:none;border:0.5px dashed var(--border);color:var(--muted);border-radius:8px;padding:7px 9px;margin-bottom:12px;font-family:'JetBrains Mono',monospace;font-size:.7rem;cursor:pointer;transition:all .3s;}
+.ti-add-ord-link:hover{color:var(--text);border-color:var(--teal);}
+.ti-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.62rem;background:rgba(31,122,140,0.12);color:var(--muted);border:0.5px solid var(--border);margin-top:-1px;}
+.todo-item.ord-next{border-color:var(--teal);background:rgba(31,122,140,0.11);}
+.todo-item.ord-next .ti-num{background:var(--teal);color:#fff;border-color:var(--teal);}
+.ti-next-tag{font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--teal2);border:0.5px solid var(--teal);border-radius:99px;padding:1px 6px;margin-left:7px;vertical-align:2px;letter-spacing:.08em;}
+.todo-item.ord-locked{opacity:.55;}
+.todo-item.ord-locked .ti-cb{border-style:dashed;cursor:not-allowed;font-size:.45rem;}
+.ti-act.ord{color:var(--teal2);}
+.ti-act:disabled{opacity:.3;cursor:default;}
+/* Task actions open in a row under the task via ⋯ — the text keeps the full width */
+.todo-item{grid-template-columns:8px 18px 1fr 26px;}
+.todo-item.ord-item{grid-template-columns:8px 20px 18px 1fr 26px;}
+.ti-more{background:none;border:0.5px solid transparent;color:var(--muted);border-radius:6px;width:26px;height:22px;margin-top:-2px;cursor:pointer;font-size:.9rem;line-height:1;transition:all .3s;}
+.ti-more:hover,.todo-item.acts-open .ti-more{color:var(--text);border-color:var(--border);background:rgba(31,122,140,0.12);}
+.todo-item .ti-right{grid-column:1 / -1;display:none;align-items:stretch;}
+.todo-item.acts-open .ti-right{display:flex;}
+.todo-item .ti-actions{opacity:1;flex-wrap:wrap;justify-content:flex-start;gap:4px;padding:4px 0 2px 30px;}
+.todo-item.ord-item .ti-actions{padding-left:52px;}
+.ti-act{padding:3px 7px;font-size:.6rem;}
+@media(max-width:560px){ .ti-act{font-size:.64rem;padding:5px 8px;} .todo-item.ord-item .ti-actions{padding-left:30px;} }
 .todo-key{
   display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;
   background:var(--glass-surface);border:0.5px solid var(--border);border-radius:9px;
@@ -3216,6 +3242,61 @@ body > *{position:relative;z-index:1;}
   font-family:'JetBrains Mono',monospace;font-size:.88rem;resize:vertical;min-height:75px;outline:none;line-height:1.6;
 }
  
+/* ── NOTES: tabs, library, categories ── */
+.notes-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.notes-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.notes-tabs{display:flex;padding:3px;gap:3px;border-radius:10px;border:0.5px solid var(--border);background:var(--glass-surface);}
+.notes-tab{background:none;border:none;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;padding:6px 12px;border-radius:7px;cursor:pointer;transition:all .3s;}
+.notes-tab:hover{color:var(--text);}
+.notes-tab.active{background:rgba(31,122,140,0.2);color:var(--text);box-shadow:inset 0 0 0 0.5px var(--teal);}
+.notes-empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.75rem;border:0.5px dashed var(--border);border-radius:var(--r-md);}
+.nlib-search{width:100%;background:var(--glass-surface);border:0.5px solid var(--border);color:var(--text);border-radius:10px;padding:10px 13px;font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;margin-bottom:10px;}
+.nlib-search:focus{border-color:var(--teal);}
+.nlib-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.nlib-chip{background:rgba(31,122,140,0.06);border:0.5px solid var(--border);color:var(--text-mid);border-radius:99px;padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:.66rem;cursor:pointer;transition:all .3s;white-space:nowrap;}
+.nlib-chip span{color:var(--muted);margin-left:3px;}
+.nlib-chip i{color:var(--muted);font-style:normal;}
+.nlib-chip:hover{border-color:var(--border-mid);color:var(--text);}
+.nlib-chip.active{background:rgba(31,122,140,0.2);border-color:var(--teal);color:var(--text);}
+.nlib-count{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);margin:2px 2px 10px;}
+.nlib-day{margin-bottom:16px;}
+.nlib-day-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px;font-family:'JetBrains Mono',monospace;font-size:.64rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-mid);}
+.nlib-open{background:none;border:none;color:var(--teal2);font-family:'JetBrains Mono',monospace;font-size:.64rem;cursor:pointer;white-space:nowrap;}
+.nlib-open:hover{color:#fff;}
+.nlib-note{background:var(--glass-surface);border:0.5px solid var(--border);border-radius:var(--r-md);padding:10px 12px;margin-bottom:6px;backdrop-filter:blur(10px);}
+.nlib-note-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.nlib-note-hdr i{font-style:normal;text-transform:none;letter-spacing:0;}
+.nlib-acts{display:flex;gap:4px;flex-shrink:0;}
+.nlib-acts button{background:none;border:0.5px solid var(--border);color:var(--muted);border-radius:6px;width:26px;height:24px;cursor:pointer;font-size:.72rem;}
+.nlib-acts button:hover{color:var(--text);border-color:var(--teal);}
+.nlib-acts button.del:hover{color:var(--red);border-color:var(--red);}
+.nlib-text{font-family:'JetBrains Mono',monospace;font-size:.84rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--text);max-height:6.4em;overflow:hidden;cursor:pointer;position:relative;}
+.nlib-text.open{max-height:none;}
+.nlib-text mark{background:rgba(232,163,56,0.35);color:#fff;border-radius:3px;padding:0 1px;}
+.nlib-more{display:block;margin:4px auto 0;}
+.ncm-intro{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+.ncm-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0.5px solid var(--border);border-radius:10px;margin-bottom:6px;background:rgba(31,122,140,0.04);}
+.ncm-row.editing{display:block;border-color:var(--teal);}
+.ncm-row.removed{opacity:.75;border-style:dashed;}
+.ncm-move{display:flex;flex-direction:column;gap:2px;}
+.ncm-move button{background:none;border:0.5px solid var(--border);color:var(--muted);border-radius:4px;width:24px;height:18px;font-size:.5rem;cursor:pointer;}
+.ncm-move button:hover:not(:disabled){color:var(--text);border-color:var(--teal);}
+.ncm-move button:disabled{opacity:.25;cursor:default;}
+.ncm-main{flex:1;min-width:0;}
+.ncm-title{font-size:.86rem;color:var(--text);word-break:break-word;}
+.ncm-sub{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);margin-top:2px;word-break:break-word;}
+.ncm-btns{display:flex;gap:5px;flex-shrink:0;}
+.ncm-sec{font-family:'JetBrains Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:16px 2px 8px;}
+.ncm-form{display:flex;flex-direction:column;gap:9px;}
+.ncm-form-row{display:flex;gap:9px;}
+.ncm-form-btns{display:flex;justify-content:flex-end;gap:7px;}
+.ncm-add{margin-top:6px;}
+.ncm-presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.ncm-presets>span{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);}
+@media(max-width:560px){
+  .ncm-row:not(.editing){flex-wrap:wrap;}
+  .ncm-btns{width:100%;justify-content:flex-end;}
+}
 /* ── TOAST ── */
 .toast{
   position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
@@ -6596,20 +6677,30 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
 
 <!-- ══ NOTES ══ -->
 <div class="page" id="page-notes">
-  <div class="sec" style="margin-bottom:12px;">Notes &amp; Planning</div>
-  <div class="day-picker-nav" style="margin-bottom:14px;">
-    <button id="notesPrev">&#8592;</button>
-    <span class="dpl" id="notesDateLabel"></span>
-    <button id="notesNext">&#8594;</button>
-    <button id="notesToday" style="font-family:'Syne',sans-serif;font-size:.68rem;margin-left:6px;">Today</button>
+  <div class="notes-top">
+    <div class="sec" style="margin-bottom:0;">Notes &amp; Planning</div>
+    <div class="notes-tools">
+      <div class="notes-tabs">
+        <button class="notes-tab active" data-view="day" id="notesTabDay">📅 Day</button>
+        <button class="notes-tab" data-view="library" id="notesTabLib">📚 Library</button>
+      </div>
+      <button class="btn sm" id="notesCatsBtn">⚙ Categories</button>
+    </div>
   </div>
-  <div class="notes-grid">
-    <div class="nc"><h3>📋 Focus for the day</h3><textarea id="noteFocus" placeholder="Main goal today..."></textarea></div>
-    <div class="nc"><h3>🏆 Most Important Task</h3><textarea id="noteMIT" placeholder="The one thing that matters most..."></textarea></div>
-    <div class="nc"><h3>💡 Weekly plan</h3><textarea id="noteWeek" placeholder="Weekly intentions, goals..."></textarea></div>
-    <div class="nc"><h3>🔍 What could I have done better?</h3><textarea id="noteBetter" placeholder="Reflection and improvements..."></textarea></div>
-    <div class="nc"><h3>📖 Study notes</h3><textarea id="noteStudy" placeholder="University notes, key concepts..."></textarea></div>
-    <div class="nc"><h3>🎬 Referee notes</h3><textarea id="noteRef" placeholder="Rules, patterns, video reminders..."></textarea></div>
+  <div id="notesDayView">
+    <div class="day-picker-nav" style="margin-bottom:14px;">
+      <button id="notesPrev">&#8592;</button>
+      <span class="dpl" id="notesDateLabel"></span>
+      <button id="notesNext">&#8594;</button>
+      <button id="notesToday" style="font-family:'Syne',sans-serif;font-size:.68rem;margin-left:6px;">Today</button>
+    </div>
+    <div class="notes-grid" id="notesGrid"></div>
+  </div>
+  <div id="notesLibView" style="display:none;">
+    <input class="nlib-search" id="nlibSearch" type="search" placeholder="Search notes — words, category or date…" autocomplete="off">
+    <div class="nlib-chips" id="nlibChips"></div>
+    <div class="nlib-count" id="nlibCount"></div>
+    <div id="nlibList"></div>
   </div>
 </div>
 
@@ -6844,6 +6935,14 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
 <!-- ══ MODALS ══ -->
 
 <!-- Video list -->
+<!-- Note categories modal -->
+<div class="overlay" id="noteCatsModal">
+  <div class="modal sm-modal">
+    <div class="modal-hdr"><h2>Note categories</h2><button class="mcl" id="closeNoteCats">✕</button></div>
+    <div class="modal-body" id="noteCatsBody"></div>
+  </div>
+</div>
+
 <div class="overlay" id="videoModal">
   <div class="modal">
     <div class="modal-hdr"><h2>🎬 Referee Videos — 53–176</h2><button class="mcl" id="closeVideoModal">✕</button></div>
@@ -9834,86 +9933,157 @@ function renderTestResults(){
 // ═══════════════════════════════════════════════════════════════════════
 // TODOS
 // ═══════════════════════════════════════════════════════════════════════
-function renderTodos(){
-  const layout=document.getElementById('todoLayout');if(!layout)return;layout.innerHTML='';
-  const cols=[
-    {key:'daily',  label:'Daily',      color:'var(--teal)', hint:'Undone items carry to tomorrow.'},
-    {key:'weekly', label:'Weekly',     color:'var(--amber)',hint:'Resets each Monday.'},
-    {key:'unscheduled',label:'Backlog',color:'var(--purple)',hint:'Persists until done.'},
-  ];
-  cols.forEach(col=>{
-    const items=D._todos[col.key]||[];
-    const open=items.filter(t=>!t.done).length;
-    const div=document.createElement('div');div.className='todo-col';
-    div.innerHTML=`
-      <div class="tc-hdr"><h3 style="color:${col.color}">${col.label}</h3><span class="tc-badge">${open} open</span></div>
-      <div class="ti-add-row">
-        <input class="ti-inp" id="ti-${col.key}" type="text" placeholder="Add task...">
-        <button class="ti-add-btn" data-col="${col.key}">+</button>
-      </div>
-      <div id="tl-${col.key}"></div>
-      <div class="tc-hint">${col.hint}</div>`;
-    layout.appendChild(div);
-    const listEl=div.querySelector(`#tl-${col.key}`);
-    const priO={high:0,med:1,low:2};
-    const sorted=[...items].sort((a,b)=>a.done!==b.done?a.done?1:-1:(priO[a.priority]||1)-(priO[b.priority]||1));
-    sorted.forEach(t=>{
-      const tc=t.color||'personal';
-      const dotCol=tc==='work'?'#60a5fa':tc==='q2'?'#f87171':'#f5a623';
-      const item=document.createElement('div');
-      item.className=`todo-item${t.done?' done-item':''}`;
-      const otherCols=cols.filter(c=>c.key!==col.key);
-      const mvBtns=otherCols.map(oc=>`<button class="ti-act mv" data-id="${t.id}" data-from="${col.key}" data-to="${oc.key}">→${oc.label}</button>`).join('');
-      item.innerHTML=`
-        <div class="ti-color-bar" style="background:${dotCol}"></div>
-        <div class="ti-cb" data-id="${t.id}" data-col="${col.key}">
-          ${t.done?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2 2L8 1" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>':''}
-        </div>
-        <span class="ti-text">${t.text}</span>
-        <div class="ti-right">
-          <div class="ti-actions">
-            <select class="color-sel" data-id="${t.id}" data-col="${col.key}" title="Category">
+// Each list has two parts:
+//  • "In order" — numbered steps (t.ordered=true, t.seq=1..n). Only the next
+//    open step can be ticked; later ones are locked until it's done.
+//  • "Any order" — the classic list, sorted by done/priority.
+const _escH = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const _todoOrdOpen = {};   // lists where the user opened an empty "In order" section
+let _todoActsOpen = null;  // id of the task whose action row (⋯) is open
+function _ordSorted(col){ return (D._todos[col]||[]).filter(t=>t.ordered).sort((a,b)=>(a.seq||0)-(b.seq||0)); }
+function _renumber(col){ _ordSorted(col).forEach((t,i)=>{ t.seq=i+1; }); }
+const TODO_COLS=[
+  {key:'daily',  label:'Daily',      color:'var(--teal)', hint:'Undone items carry to tomorrow.'},
+  {key:'weekly', label:'Weekly',     color:'var(--amber)',hint:'Resets each Monday.'},
+  {key:'unscheduled',label:'Backlog',color:'var(--purple)',hint:'Persists until done.'},
+];
+
+function _todoItemHTML(t, col, o){
+  const tc=t.color||'personal';
+  const dotCol=tc==='work'?'#60a5fa':tc==='q2'?'#f87171':'#f5a623';
+  const mv=TODO_COLS.filter(c=>c.key!==col).map(oc=>`<button class="ti-act mv" data-act="mv" data-to="${oc.key}">→${oc.label}</button>`).join('');
+  const check=t.done?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2 2L8 1" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>':(o.locked?'🔒':'');
+  const colorSel=`<select class="color-sel" data-id="${t.id}" title="Category">
               <option value="work"${tc==='work'?' selected':''}>🔵</option>
               <option value="personal"${tc==='personal'?' selected':''}>🟠</option>
               <option value="q2"${tc==='q2'?' selected':''}>🔴</option>
-            </select>
-            <select class="pri-sel" data-id="${t.id}" data-col="${col.key}">
+            </select>`;
+  const priSel=o.ordered?'':`<select class="pri-sel" data-id="${t.id}">
               <option value="high"${t.priority==='high'?' selected':''}>🔴H</option>
               <option value="med"${(!t.priority||t.priority==='med')?' selected':''}>🟡M</option>
               <option value="low"${t.priority==='low'?' selected':''}>🟢L</option>
-            </select>
-            ${mvBtns}
-            <button class="ti-act del" data-id="${t.id}" data-col="${col.key}">✕</button>
-          </div>
-        </div>`;
-      listEl.appendChild(item);
+            </select>`;
+  const ordBtns=o.ordered
+    ? `<button class="ti-act" data-act="up" title="Move up"${o.first?' disabled':''}>▲</button><button class="ti-act" data-act="down" title="Move down"${o.last?' disabled':''}>▼</button><button class="ti-act ord" data-act="toAny" title="Move to Any order">→Any order</button>`
+    : `<button class="ti-act ord" data-act="toOrd" title="Add as the last step In order">→In order</button>`;
+  const cls=['todo-item'];
+  if(t.done) cls.push('done-item');
+  if(o.ordered) cls.push('ord-item');
+  if(o.next) cls.push('ord-next');
+  if(o.locked) cls.push('ord-locked');
+  if(_todoActsOpen===t.id) cls.push('acts-open');
+  return `<div class="${cls.join(' ')}" data-id="${t.id}">
+        <div class="ti-color-bar" style="background:${dotCol}"></div>
+        ${o.ordered?`<div class="ti-num">${o.num}</div>`:''}
+        <div class="ti-cb" data-act="toggle" title="${o.locked?'Finish the earlier steps first':''}">${check}</div>
+        <span class="ti-text">${_escH(t.text)}${o.next?'<span class="ti-next-tag">NEXT</span>':''}</span>
+        <button class="ti-more" data-act="more" title="More actions" aria-label="More actions">⋯</button>
+        <div class="ti-right">
+          <div class="ti-actions">${ordBtns}${colorSel}${priSel}${mv}<button class="ti-act del" data-act="del">✕</button></div>
+        </div>
+      </div>`;
+}
+
+function renderTodos(){
+  const layout=document.getElementById('todoLayout');if(!layout)return;layout.innerHTML='';
+  const priO={high:0,med:1,low:2};
+  TODO_COLS.forEach(col=>{
+    const items=D._todos[col.key]||[];
+    const open=items.filter(t=>!t.done).length;
+    const ord=_ordSorted(col.key);
+    const any=items.filter(t=>!t.ordered)
+      .sort((a,b)=>a.done!==b.done?a.done?1:-1:(priO[a.priority]??1)-(priO[b.priority]??1));
+    const firstOpen=ord.findIndex(t=>!t.done);
+    const showOrd=ord.length>0 || _todoOrdOpen[col.key];
+    const ordDone=ord.filter(t=>t.done).length;
+
+    const div=document.createElement('div');div.className='todo-col';div.dataset.col=col.key;
+    div.innerHTML=`
+      <div class="tc-hdr"><h3 style="color:${col.color}">${col.label}</h3><span class="tc-badge">${open} open</span></div>
+      ${showOrd?`
+      <div class="tc-sec ord">
+        <div class="tc-sub"><span><b>🔢 In order</b> <span class="tc-sub-hint">one after another</span></span>${ord.length?`<span class="tc-sub-hint">${ordDone}/${ord.length} done</span>`:''}</div>
+        <div class="tl-ord">${ord.map((t,i)=>_todoItemHTML(t,col.key,{ordered:true,num:i+1,first:i===0,last:i===ord.length-1,next:i===firstOpen,locked:!t.done&&firstOpen>=0&&i>firstOpen})).join('')}</div>
+        <div class="ti-add-row" style="margin:6px 0 0;">
+          <input class="ti-inp" id="tio-${col.key}" type="text" placeholder="Add step ${ord.length+1}...">
+          <button class="ti-add-btn" data-act="addOrd">+</button>
+        </div>
+      </div>`:`<button class="ti-add-ord-link" data-act="openOrd">🔢 + Add steps that must happen in order</button>`}
+      <div class="tc-sub"><span><b>• Any order</b></span></div>
+      <div class="ti-add-row">
+        <input class="ti-inp" id="ti-${col.key}" type="text" placeholder="Add task...">
+        <button class="ti-add-btn" data-act="add">+</button>
+      </div>
+      <div class="tl-any">${any.map(t=>_todoItemHTML(t,col.key,{})).join('')}</div>
+      <div class="tc-hint">${col.hint}</div>`;
+    layout.appendChild(div);
+
+    div.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-act]'); if(!btn||btn.disabled) return;
+      const act=btn.dataset.act, id=btn.closest('.todo-item')?.dataset.id;
+      if(act==='add') addTodo(col.key,false);
+      else if(act==='addOrd') addTodo(col.key,true);
+      else if(act==='openOrd'){ _todoOrdOpen[col.key]=true; renderTodos(); document.getElementById(`tio-${col.key}`)?.focus(); }
+      else if(act==='more'){ _todoActsOpen=_todoActsOpen===id?null:id; renderTodos(); }
+      else if(act==='toggle') toggleTodo(col.key,id);
+      else if(act==='del') delTodo(col.key,id);
+      else if(act==='mv') moveTodo(col.key,btn.dataset.to,id);
+      else if(act==='up') moveStep(col.key,id,-1);
+      else if(act==='down') moveStep(col.key,id,1);
+      else if(act==='toOrd') setOrdered(col.key,id,true);
+      else if(act==='toAny') setOrdered(col.key,id,false);
     });
-    div.querySelector('.ti-add-btn').addEventListener('click',()=>addTodo(col.key));
-    div.querySelector(`#ti-${col.key}`).addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(col.key);});
-    div.querySelectorAll('.ti-cb').forEach(el=>el.addEventListener('click',()=>toggleTodo(el.dataset.col,el.dataset.id)));
-    div.querySelectorAll('.ti-act.del').forEach(el=>el.addEventListener('click',()=>delTodo(el.dataset.col,el.dataset.id)));
-    div.querySelectorAll('.ti-act.mv').forEach(el=>el.addEventListener('click',()=>moveTodo(el.dataset.from,el.dataset.to,el.dataset.id)));
-    div.querySelectorAll('.pri-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[el.dataset.col]||[]).find(x=>x.id===el.dataset.id);if(t){t.priority=el.value;sd();renderTodos();}}));
-    div.querySelectorAll('.color-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[el.dataset.col]||[]).find(x=>x.id===el.dataset.id);if(t){t.color=el.value;sd();renderTodos();renderProgCharts();}}));
+    div.querySelector(`#ti-${col.key}`).addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(col.key,false);});
+    div.querySelector(`#tio-${col.key}`)?.addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(col.key,true);});
+    div.querySelectorAll('.pri-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[col.key]||[]).find(x=>x.id===el.dataset.id);if(t){t.priority=el.value;sd();renderTodos();}}));
+    div.querySelectorAll('.color-sel').forEach(el=>el.addEventListener('change',()=>{const t=(D._todos[col.key]||[]).find(x=>x.id===el.dataset.id);if(t){t.color=el.value;sd();renderTodos();renderProgCharts();}}));
   });
 }
 
-function addTodo(col){
-  const inp=document.getElementById(`ti-${col}`);const text=(inp.value||'').trim();if(!text)return;
-  D._todos[col].push({id:'t'+Date.now(),text,done:false,priority:'med',color:'personal',created:TODAY_KEY});
+function addTodo(col,ordered){
+  const inpId=ordered?`tio-${col}`:`ti-${col}`;
+  const inp=document.getElementById(inpId);const text=(inp?.value||'').trim();if(!text)return;
+  if(!D._todos[col])D._todos[col]=[];
+  const t={id:'t'+Date.now()+Math.floor(Math.random()*1000),text,done:false,priority:'med',color:'personal',created:TODAY_KEY};
+  if(ordered){ t.ordered=true; t.seq=_ordSorted(col).length+1; }
+  D._todos[col].push(t);
   inp.value='';sd();renderTodos();renderStats();renderProgCharts();
+  document.getElementById(inpId)?.focus();   // keep typing the next one
 }
-function toggleTodo(col,id){const t=(D._todos[col]||[]).find(x=>x.id===id);if(t){t.done=!t.done;sd();renderTodos();renderStats();renderProgCharts();}}
-function delTodo(col,id){D._todos[col]=(D._todos[col]||[]).filter(x=>x.id!==id);sd();renderTodos();renderStats();renderProgCharts();}
+function toggleTodo(col,id){
+  const t=(D._todos[col]||[]).find(x=>x.id===id);if(!t)return;
+  if(t.ordered && !t.done){
+    const ord=_ordSorted(col), i=ord.indexOf(t), first=ord.findIndex(x=>!x.done);
+    if(first>=0 && i>first){ showToast(`🔒 Do step ${first+1} first: ${ord[first].text}`); return; }
+  }
+  t.done=!t.done;sd();renderTodos();renderStats();renderProgCharts();
+}
+function delTodo(col,id){D._todos[col]=(D._todos[col]||[]).filter(x=>x.id!==id);_renumber(col);sd();renderTodos();renderStats();renderProgCharts();}
+function moveStep(col,id,dir){
+  const ord=_ordSorted(col), i=ord.findIndex(x=>x.id===id), j=i+dir;
+  if(i<0||j<0||j>=ord.length)return;
+  [ord[i],ord[j]]=[ord[j],ord[i]];
+  ord.forEach((t,k)=>{t.seq=k+1;});
+  sd();renderTodos();
+}
+function setOrdered(col,id,on){
+  const t=(D._todos[col]||[]).find(x=>x.id===id);if(!t)return;
+  if(on){ t.seq=_ordSorted(col).length+1; t.ordered=true; showToast(`Added as step ${t.seq}`); }
+  else { delete t.ordered; delete t.seq; _renumber(col); }
+  sd();renderTodos();
+}
 function moveTodo(from,to,id){
   const idx=(D._todos[from]||[]).findIndex(x=>x.id===id);if(idx<0)return;
   const[t]=D._todos[from].splice(idx,1);
   if(!D._todos[to])D._todos[to]=[];
+  if(t.ordered) t.seq=_ordSorted(to).length+1;   // becomes the last step there
   D._todos[to].unshift(t);
-  sd();renderTodos();renderStats();showToast(`Moved to ${to}`);
+  _renumber(from);
+  const lbl=(TODO_COLS.find(c=>c.key===to)||{}).label||to;
+  sd();renderTodos();renderStats();showToast(`Moved to ${lbl}`);
 }
 document.getElementById('clearDoneTodos').addEventListener('click',()=>{
-  ['daily','weekly','unscheduled'].forEach(col=>{D._todos[col]=(D._todos[col]||[]).filter(t=>!t.done);});
+  ['daily','weekly','unscheduled'].forEach(col=>{D._todos[col]=(D._todos[col]||[]).filter(t=>!t.done);_renumber(col);});
   sd();renderTodos();renderStats();renderProgCharts();showToast('Cleared completed');
 });
 
@@ -11704,26 +11874,266 @@ function finishBook(){
 // ═══════════════════════════════════════════════════════════════════════
 // NOTES
 // ═══════════════════════════════════════════════════════════════════════
+// Notes live in D._notesDates[YYYY-MM-DD][categoryId] = text (unchanged).
+// Categories live in D._noteCats = [{id, icon, title, hint, lines, removed}].
+// The six original boxes keep their old ids, so existing notes just work.
+// Removing a category hides it from the Day view but keeps its notes in the
+// Library; "Delete forever" removes both.
+const DEFAULT_NOTE_CATS=[
+  {id:'focus', icon:'📋', title:'Focus for the day',              hint:'Main goal today...'},
+  {id:'mit',   icon:'🏆', title:'Most Important Task',            hint:'The one thing that matters most...'},
+  {id:'week',  icon:'💡', title:'Weekly plan',                    hint:'Weekly intentions, goals...'},
+  {id:'better',icon:'🔍', title:'What could I have done better?', hint:'Reflection and improvements...'},
+  {id:'study', icon:'📖', title:'Study notes',                    hint:'University notes, key concepts...'},
+  {id:'ref',   icon:'🎬', title:'Referee notes',                  hint:'Rules, patterns, video reminders...'}
+];
+const NOTE_CAT_PRESETS=[
+  {icon:'🙏', title:'Gratitude',          hint:'10 things I\'m grateful for today', lines:10},
+  {icon:'🌟', title:'Wins of the day',    hint:'What went well today?',            lines:3},
+  {icon:'🎯', title:'Tomorrow\'s top 3',  hint:'The three things for tomorrow',    lines:3},
+  {icon:'📓', title:'Journal',            hint:'Thoughts, feelings, what happened...'},
+  {icon:'💪', title:'Training log',       hint:'Exercises, sets, how it felt...'}
+];
+function noteCats(){
+  if(!Array.isArray(D._noteCats)) D._noteCats=JSON.parse(JSON.stringify(DEFAULT_NOTE_CATS));
+  return D._noteCats;
+}
+const _activeNoteCats=()=>noteCats().filter(c=>!c.removed);
+const _noteCat=id=>noteCats().find(c=>c.id===id)||{id,icon:'📝',title:id,removed:true};
+const _isBlankNote=v=>!String(v||'').replace(/^\s*\d+[.)]?\s*$/gm,'').trim();   // empty or only "1. 2. 3."
+const _dkLabel=dk=>fk(dk).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function _noteCounts(){
+  const c={};
+  Object.values(D._notesDates||{}).forEach(o=>{ if(o&&typeof o==='object') Object.entries(o).forEach(([k,v])=>{ if(typeof v==='string'&&!_isBlankNote(v)) c[k]=(c[k]||0)+1; }); });
+  return c;
+}
+
 let _notesD=new Date(TODAY);
+let _notesView='day';
+let _nlibQuery='', _nlibCat='all', _nlibLimit=60;
+
 function renderNotesDate(){
+  const isLib=_notesView==='library';
+  document.getElementById('notesDayView').style.display=isLib?'none':'';
+  document.getElementById('notesLibView').style.display=isLib?'':'none';
+  document.getElementById('notesTabDay').classList.toggle('active',!isLib);
+  document.getElementById('notesTabLib').classList.toggle('active',isLib);
+  if(isLib){ renderNotesLibrary(); return; }
+
   const key=tk(_notesD);
   document.getElementById('notesDateLabel').textContent=_notesD.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const n=D._notesDates[key]||{};
-  document.getElementById('noteFocus').value=n.focus||'';
-  document.getElementById('noteMIT').value=n.mit||'';
-  document.getElementById('noteWeek').value=n.week||'';
-  document.getElementById('noteBetter').value=n.better||'';
-  document.getElementById('noteStudy').value=n.study||'';
-  document.getElementById('noteRef').value=n.ref||'';
+  const grid=document.getElementById('notesGrid');
+  const cats=_activeNoteCats();
+  const sig=key+'#'+cats.map(c=>[c.id,c.icon,c.title,c.hint,c.lines].join('|')).join('§');
+  if(grid.dataset.sig!==sig){
+    grid.dataset.sig=sig;
+    grid.innerHTML=cats.length?cats.map(c=>`<div class="nc"><h3>${_escH(c.icon||'📝')} ${_escH(c.title)}</h3><textarea data-cat="${_escH(c.id)}" placeholder="${_escH(c.hint||'')}"${c.lines?` rows="${Math.min(31,c.lines+1)}"`:''}></textarea></div>`).join('')
+      :`<div class="notes-empty">No note categories. Tap <b>⚙ Categories</b> to add one.</div>`;
+    grid.querySelectorAll('textarea').forEach(ta=>{
+      ta.addEventListener('input',()=>saveNote(ta.dataset.cat,ta.value));
+      // Numbered-list categories: an empty box gets "1. … N." on focus, caret after "1. "
+      ta.addEventListener('focus',()=>{
+        const n=parseInt(_noteCat(ta.dataset.cat).lines)||0;
+        if(n && !ta.value.trim()){
+          ta.value=Array.from({length:n},(_,i)=>`${i+1}. `).join('\n');
+          ta._tplJust=true; try{ta.setSelectionRange(3,3);}catch(e){}
+        }
+      });
+      // The tap/click that focused the box would move the caret — put it back on line 1
+      ta.addEventListener('click',()=>{ if(ta._tplJust){ ta._tplJust=false; try{ta.setSelectionRange(3,3);}catch(e){} } });
+      ta.addEventListener('keydown',()=>{ ta._tplJust=false; });
+    });
+  }
+  // Fill values in place; never touch the box the user is typing in (live sync)
+  const n=(D._notesDates&&D._notesDates[key])||{};
+  grid.querySelectorAll('textarea').forEach(ta=>{
+    if(ta===document.activeElement) return;
+    const v=typeof n[ta.dataset.cat]==='string'?n[ta.dataset.cat]:'';
+    if(ta.value!==v) ta.value=v;
+  });
 }
 function saveNote(field,val){
   const key=tk(_notesD);
+  if(!D._notesDates)D._notesDates={};
   if(!D._notesDates[key])D._notesDates[key]={};
-  D._notesDates[key][field]=val;sd();
+  if(_isBlankNote(val)){ delete D._notesDates[key][field]; if(!Object.keys(D._notesDates[key]).length) delete D._notesDates[key]; }
+  else D._notesDates[key][field]=val;
+  sd();
 }
-['Focus','MIT','Week','Better','Study','Ref'].forEach(f=>{
-  const el=document.getElementById('note'+f);
-  if(el) el.addEventListener('input',()=>saveNote(f.toLowerCase(),el.value));
+function _openNotesDay(dk,cid){
+  _notesD=fk(dk); _notesView='day'; renderNotesDate();
+  if(!cid) return;
+  const ta=document.querySelector(`#notesGrid textarea[data-cat="${CSS.escape(cid)}"]`);
+  if(ta){ ta.scrollIntoView({behavior:'smooth',block:'center'}); ta.focus({preventScroll:true}); }
+  else showToast('That category is removed — restore it in ⚙ Categories to edit.');
+}
+
+// ── Library ──────────────────────────────────────────────────────────
+function _allNotes(){
+  const out=[], order=new Map(noteCats().map((c,i)=>[c.id,i]));
+  Object.entries(D._notesDates||{}).forEach(([dk,o])=>{
+    if(!o||typeof o!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return;
+    Object.entries(o).forEach(([cid,txt])=>{ if(typeof txt==='string'&&!_isBlankNote(txt)) out.push({dk,cid,txt}); });
+  });
+  return out.sort((a,b)=>a.dk<b.dk?1:a.dk>b.dk?-1:(order.get(a.cid)??99)-(order.get(b.cid)??99));
+}
+function _hl(text,terms){
+  if(!terms.length) return _escH(text);
+  const re=new RegExp('('+terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','giu');
+  return String(text).split(re).map((part,i)=>i%2?`<mark>${_escH(part)}</mark>`:_escH(part)).join('');
+}
+function renderNotesLibrary(){
+  const listEl=document.getElementById('nlibList'), chipsEl=document.getElementById('nlibChips'), countEl=document.getElementById('nlibCount');
+  const all=_allNotes(), counts={};
+  all.forEach(n=>{counts[n.cid]=(counts[n.cid]||0)+1;});
+  const known=new Set(noteCats().map(c=>c.id));
+  const chipCats=[...noteCats().filter(c=>counts[c.id]), ...Object.keys(counts).filter(id=>!known.has(id)).map(_noteCat)];
+  if(_nlibCat!=='all' && !chipCats.some(c=>c.id===_nlibCat)) _nlibCat='all';
+  chipsEl.innerHTML=`<button class="nlib-chip${_nlibCat==='all'?' active':''}" data-cat="all">All <span>${all.length}</span></button>`
+    +chipCats.map(c=>`<button class="nlib-chip${_nlibCat===c.id?' active':''}" data-cat="${_escH(c.id)}">${_escH(c.icon||'📝')} ${_escH(c.title)}${c.removed?' <i>(removed)</i>':''} <span>${counts[c.id]||0}</span></button>`).join('');
+
+  const terms=_nlibQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let res=all.filter(n=>_nlibCat==='all'||n.cid===_nlibCat);
+  if(terms.length) res=res.filter(n=>{
+    const hay=(n.txt+' '+_noteCat(n.cid).title+' '+_dkLabel(n.dk)+' '+n.dk).toLowerCase();
+    return terms.every(t=>hay.includes(t));
+  });
+  countEl.textContent=terms.length?`${res.length} result${res.length===1?'':'s'} for “${_nlibQuery.trim()}”`:`${res.length} note${res.length===1?'':'s'}`;
+  if(!res.length){
+    listEl.innerHTML=`<div class="notes-empty">${all.length?'No notes match your search.':'No notes yet. Write something in the Day view and it will show up here.'}</div>`;
+    return;
+  }
+  const shown=res.slice(0,_nlibLimit);
+  let html='', last='';
+  shown.forEach(n=>{
+    if(n.dk!==last){
+      if(last) html+='</div>';
+      html+=`<div class="nlib-day"><div class="nlib-day-hdr"><span>${_escH(_dkLabel(n.dk))}${n.dk===TODAY_KEY?' · today':''}</span><button class="nlib-open" data-act="open" data-dk="${n.dk}">Open day →</button></div>`;
+      last=n.dk;
+    }
+    const c=_noteCat(n.cid);
+    html+=`<div class="nlib-note" data-dk="${n.dk}" data-cat="${_escH(n.cid)}">
+        <div class="nlib-note-hdr"><span>${_escH(c.icon||'📝')} ${_escH(c.title)}${c.removed?' <i>(removed)</i>':''}</span>
+          <span class="nlib-acts"><button data-act="edit" title="Open and edit">✎</button><button data-act="del" class="del" title="Delete this note">✕</button></span></div>
+        <div class="nlib-text${terms.length?' open':''}" data-act="expand">${_hl(n.txt.replace(/^\s*\d+[.)]\s*$\n?/gm,'').replace(/\n+$/,''),terms)}</div>
+      </div>`;
+  });
+  html+='</div>';
+  if(res.length>shown.length) html+=`<button class="btn sm nlib-more" data-act="more">Show more (${res.length-shown.length})</button>`;
+  listEl.innerHTML=html;
+}
+
+// ── Categories manager ───────────────────────────────────────────────
+let _ncEdit=null;          // id being edited, 'new' for the add form
+let _ncPrefill=null;       // preset values for the add form
+function openNoteCats(){ _ncEdit=null; _ncPrefill=null; renderNoteCats(); document.getElementById('noteCatsModal').classList.add('open'); }
+function _ncForm(c,isNew){
+  c=c||{};
+  return `<div class="ncm-form">
+      <div class="ncm-form-row">
+        <div class="ff" style="width:70px;flex-shrink:0;"><label>Icon</label><input class="ncm-icon" maxlength="4" value="${_escH(c.icon||'📝')}"></div>
+        <div class="ff" style="flex:1;min-width:0;"><label>Name</label><input class="ncm-name" maxlength="60" placeholder="e.g. Gratitude" value="${_escH(c.title||'')}"></div>
+      </div>
+      <div class="ff"><label>Hint shown in the empty box</label><input class="ncm-hint" maxlength="140" placeholder="e.g. 10 things I'm grateful for" value="${_escH(c.hint||'')}"></div>
+      <div class="ff"><label>Numbered list lines (0 = free text)</label><input class="ncm-lines" type="number" min="0" max="30" value="${parseInt(c.lines)||0}"></div>
+      <div class="ncm-form-btns"><button class="btn sm" data-act="cancel">Cancel</button><button class="btn sm primary" data-act="${isNew?'create':'save'}">${isNew?'Add category':'Save'}</button></div>
+    </div>`;
+}
+function renderNoteCats(){
+  const body=document.getElementById('noteCatsBody');
+  const cats=noteCats(), act=cats.filter(c=>!c.removed), rem=cats.filter(c=>c.removed), counts=_noteCounts();
+  const sub=c=>[c.hint, c.lines?`${c.lines}-line list`:'', counts[c.id]?`${counts[c.id]} note${counts[c.id]===1?'':'s'}`:''].filter(Boolean).map(_escH).join(' · ');
+  let h=`<div class="ncm-intro">Choose which boxes appear on your Notes page. Removing one hides it; its old notes stay in the Library.</div>`;
+  h+=act.length?'':`<div class="notes-empty">No categories yet.</div>`;
+  act.forEach((c,i)=>{
+    h+= _ncEdit===c.id
+      ? `<div class="ncm-row editing" data-id="${_escH(c.id)}">${_ncForm(c,false)}</div>`
+      : `<div class="ncm-row" data-id="${_escH(c.id)}">
+          <div class="ncm-move"><button data-act="up" title="Move up"${i===0?' disabled':''}>▲</button><button data-act="down" title="Move down"${i===act.length-1?' disabled':''}>▼</button></div>
+          <div class="ncm-main"><div class="ncm-title">${_escH(c.icon||'📝')} ${_escH(c.title)}</div><div class="ncm-sub">${sub(c)}</div></div>
+          <div class="ncm-btns"><button class="btn sm" data-act="edit">Edit</button><button class="btn sm danger" data-act="remove">Remove</button></div>
+        </div>`;
+  });
+  if(_ncEdit==='new'){
+    h+=`<div class="ncm-sec">New category</div><div class="ncm-row editing">${_ncForm(_ncPrefill,true)}</div>`;
+  } else {
+    h+=`<button class="btn sm primary ncm-add" data-act="new">+ Add category</button>
+      <div class="ncm-presets"><span>Ideas:</span>${NOTE_CAT_PRESETS.map((p,i)=>`<button class="nlib-chip" data-act="preset" data-i="${i}">${p.icon} ${_escH(p.title)}</button>`).join('')}</div>`;
+  }
+  if(rem.length){
+    h+=`<div class="ncm-sec">Removed — notes kept in the Library</div>`;
+    rem.forEach(c=>{
+      h+=`<div class="ncm-row removed" data-id="${_escH(c.id)}">
+          <div class="ncm-main"><div class="ncm-title">${_escH(c.icon||'📝')} ${_escH(c.title)}</div><div class="ncm-sub">${counts[c.id]||0} note${counts[c.id]===1?'':'s'}</div></div>
+          <div class="ncm-btns"><button class="btn sm" data-act="restore">Restore</button><button class="btn sm danger" data-act="purge">Delete forever</button></div>
+        </div>`;
+    });
+  }
+  body.innerHTML=h;
+  const f=body.querySelector('.ncm-form .ncm-name'); if(f && !f.value) f.focus();
+}
+function _ncRead(row){
+  const g=s=>(row.querySelector(s)?.value||'').trim();
+  return { icon:g('.ncm-icon')||'📝', title:g('.ncm-name'), hint:g('.ncm-hint'), lines:Math.max(0,Math.min(30,parseInt(g('.ncm-lines'))||0)) };
+}
+function _ncChanged(){ sd(); renderNoteCats(); renderNotesDate(); }
+document.getElementById('noteCatsBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
+  const a=b.dataset.act, row=b.closest('.ncm-row'), id=row?.dataset.id, cats=noteCats(), c=cats.find(x=>x.id===id);
+  if(a==='new'){ _ncEdit='new'; _ncPrefill=null; renderNoteCats(); }
+  else if(a==='preset'){ _ncEdit='new'; _ncPrefill=NOTE_CAT_PRESETS[+b.dataset.i]; renderNoteCats(); }
+  else if(a==='edit'){ _ncEdit=id; renderNoteCats(); }
+  else if(a==='cancel'){ _ncEdit=null; renderNoteCats(); }
+  else if(a==='create'||a==='save'){
+    const v=_ncRead(row);
+    if(!v.title){ row.querySelector('.ncm-name').focus(); showToast('Give the category a name'); return; }
+    if(a==='create'){ cats.push({id:'nc_'+Date.now().toString(36), ...v}); showToast(`Added ${v.icon} ${v.title}`); }
+    else if(c){ Object.assign(c,v); if(!v.lines) delete c.lines; showToast('Saved'); }
+    _ncEdit=null; _ncChanged();
+  }
+  else if((a==='up'||a==='down') && c){
+    const act=cats.filter(x=>!x.removed), i=act.indexOf(c), o=act[a==='up'?i-1:i+1]; if(!o) return;
+    const ia=cats.indexOf(c), ib=cats.indexOf(o); [cats[ia],cats[ib]]=[cats[ib],cats[ia]]; _ncChanged();
+  }
+  else if(a==='remove' && c){
+    const n=_noteCounts()[c.id]||0;
+    if(n){ c.removed=true; showToast(`Removed — its ${n} note${n===1?' stays':'s stay'} in the Library`); }
+    else { cats.splice(cats.indexOf(c),1); showToast('Removed'); }
+    _ncChanged();
+  }
+  else if(a==='restore' && c){ delete c.removed; showToast(`Restored ${c.title}`); _ncChanged(); }
+  else if(a==='purge' && c){
+    const n=_noteCounts()[c.id]||0;
+    if(!confirm(`Delete "${c.title}" and its ${n} note${n===1?'':'s'} permanently? This can't be undone.`)) return;
+    Object.keys(D._notesDates||{}).forEach(dk=>{ const o=D._notesDates[dk]; if(o&&o[c.id]!==undefined){ delete o[c.id]; if(!Object.keys(o).length) delete D._notesDates[dk]; } });
+    cats.splice(cats.indexOf(c),1); showToast('Deleted'); _ncChanged();
+  }
+});
+document.getElementById('noteCatsBody').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.matches('.ncm-form input')){ e.preventDefault(); e.target.closest('.ncm-form').querySelector('[data-act="create"],[data-act="save"]')?.click(); }
+});
+document.getElementById('closeNoteCats').addEventListener('click',()=>document.getElementById('noteCatsModal').classList.remove('open'));
+document.getElementById('noteCatsModal').addEventListener('click',e=>{ if(e.target.id==='noteCatsModal') e.target.classList.remove('open'); });
+document.getElementById('notesCatsBtn').addEventListener('click',openNoteCats);
+
+// ── Wiring ───────────────────────────────────────────────────────────
+document.getElementById('notesTabDay').addEventListener('click',()=>{_notesView='day';renderNotesDate();});
+document.getElementById('notesTabLib').addEventListener('click',()=>{_notesView='library';_nlibLimit=60;renderNotesDate();});
+document.getElementById('nlibSearch').addEventListener('input',e=>{_nlibQuery=e.target.value;_nlibLimit=60;renderNotesLibrary();});
+document.getElementById('nlibChips').addEventListener('click',e=>{const b=e.target.closest('.nlib-chip');if(!b)return;_nlibCat=b.dataset.cat;_nlibLimit=60;renderNotesLibrary();});
+document.getElementById('nlibList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const note=b.closest('.nlib-note'), a=b.dataset.act;
+  if(a==='open') _openNotesDay(b.dataset.dk);
+  else if(a==='edit') _openNotesDay(note.dataset.dk, note.dataset.cat);
+  else if(a==='expand') b.classList.toggle('open');
+  else if(a==='more'){ _nlibLimit+=60; renderNotesLibrary(); }
+  else if(a==='del'){
+    const dk=note.dataset.dk, cid=note.dataset.cat;
+    if(!confirm(`Delete this "${_noteCat(cid).title}" note from ${_dkLabel(dk)}?`)) return;
+    const o=D._notesDates[dk]; if(o){ delete o[cid]; if(!Object.keys(o).length) delete D._notesDates[dk]; }
+    sd(); renderNotesLibrary(); showToast('Note deleted');
+  }
 });
 document.getElementById('notesPrev').addEventListener('click',()=>{_notesD=aD(_notesD,-1);renderNotesDate();});
 document.getElementById('notesNext').addEventListener('click',()=>{_notesD=aD(_notesD,1);renderNotesDate();});
