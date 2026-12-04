@@ -3307,6 +3307,37 @@ body.todo-dragging,body.todo-dragging *{cursor:grabbing !important;}
   .ncm-row:not(.editing){flex-wrap:wrap;}
   .ncm-btns{width:100%;justify-content:flex-end;}
 }
+/* ── PAPER PLANNER modal ── */
+.pp-intro{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);line-height:1.55;margin-bottom:6px;}
+.pp-sec{font-family:'JetBrains Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:16px 2px 8px;}
+.pp-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.pp-lab{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--text-mid);}
+.pp-lab small{color:var(--muted);}
+.pp-in{background:var(--glass-surface);border:0.5px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-family:'JetBrains Mono',monospace;font-size:.8rem;color-scheme:dark;}
+.pp-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}
+.pp-chip{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:0.5px solid var(--border);border-radius:10px;cursor:pointer;background:rgba(31,122,140,0.04);}
+.pp-chip:has(input:checked){border-color:var(--teal);background:rgba(31,122,140,0.14);}
+.pp-chip input{margin-top:2px;accent-color:var(--teal);}
+.pp-chip b{display:block;font-size:.76rem;font-weight:600;color:var(--text);}
+.pp-chip small{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--muted);}
+.pp-fill{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-mid);gap:16px;}
+.pp-fill input{accent-color:var(--teal);margin-right:4px;}
+.pp-mits{border:0.5px solid var(--border);border-radius:10px;padding:10px 12px;transition:opacity .2s;}
+.pp-task{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:.8rem;color:var(--text);cursor:pointer;}
+.pp-task input{margin-top:3px;accent-color:var(--amber);}
+.pp-task input:disabled+span{opacity:.45;}
+.pp-task em{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--muted);border:0.5px solid var(--border);border-radius:99px;padding:0 6px;margin-left:4px;}
+.pp-empty{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);padding:6px 0;}
+.pp-meta{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border);}
+.pp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.pp-file{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0.5px solid var(--border);border-radius:10px;margin-bottom:6px;}
+.pp-ficon{font-size:1.2rem;}
+.pp-fmain{flex:1;min-width:0;}
+.pp-fmain b{display:block;font-size:.8rem;color:var(--text);font-weight:600;}
+.pp-fmain small{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--muted);}
+.pp-file a.btn{text-decoration:none;}
+@media(max-width:560px){ .pp-chips{grid-template-columns:1fr;} .pp-file{flex-wrap:wrap;} .pp-fmain{flex-basis:calc(100% - 40px);} }
+@media(max-width:640px){ #navPlannerBtn{display:none!important;} }
 /* ── TOAST ── */
 .toast{
   position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
@@ -5996,6 +6027,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
     <button class="nav-btn" data-page="quiz">Quiz</button>
   </div>
   <button class="nav-ai-btn" id="navAiPlanBtn" title="Plan today with AI"><span class="ai-dot"></span>AI Plan</button>
+  <button class="nav-ai-btn nav-print-btn" id="navPlannerBtn" title="Paper planner — print your day">🖨 Print</button>
   <div class="nav-profile-btn" id="navProfileBtn" title="Settings & account">
     <div class="nav-user-avatar" id="navUserAvatar">U</div>
     <span class="nav-user-name" id="navUserName"></span>
@@ -6017,6 +6049,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
     <button class="nav-btn" data-page="quiz">Quiz</button>
     <div class="mm-divider"></div>
     <button class="nav-btn mm-ai-btn" id="mobileAiPlanBtn"><span class="ai-dot"></span>AI Plan</button>
+    <button class="nav-btn mm-ai-btn" id="mobilePlannerBtn">🖨 Print my day</button>
     <button class="nav-btn mm-profile-btn" id="mobileProfileBtn" onclick="if(typeof window.closeMenu==='function')window.closeMenu();setTimeout(function(){if(typeof window.openSettings==='function')window.openSettings();},80);">⚙ Settings &amp; Account</button>
   </div>
 </div>
@@ -6187,6 +6220,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
           <div class="aip-success-ring">✅</div>
           <div class="aip-success-title">Schedule imported!</div>
           <div class="aip-success-sub" id="aipSuccessSub"></div>
+          <button class="btn sm" id="aipPrintBtn" style="margin-top:14px;">🖨 Print this day on paper</button>
         </div>
       </div>
 
@@ -6540,6 +6574,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
     <span class="wl" id="weekLabel"></span>
     <button id="nextWeek">&#8594;</button>
     <button id="todayBtn" style="font-family:'Syne',sans-serif;font-size:.7rem;">Today</button>
+    <button id="printDayBtn" title="Print this day in the paper planner format" style="font-family:'Syne',sans-serif;font-size:.7rem;margin-left:auto;">🖨 Print day</button>
   </div>
   <!-- Mobile single-day navigator (hidden on desktop via CSS) -->
   <div class="mobile-day-nav" id="mobileDayNav" style="display:none;">
@@ -6945,6 +6980,14 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
 <!-- ══ MODALS ══ -->
 
 <!-- Video list -->
+<!-- Paper planner modal -->
+<div class="overlay" id="plannerModal">
+  <div class="modal sm-modal">
+    <div class="modal-hdr"><h2>📒 Paper planner</h2><button class="mcl" id="closePlannerModal">✕</button></div>
+    <div class="modal-body" id="ppBody"></div>
+  </div>
+</div>
+
 <!-- Note categories modal -->
 <div class="overlay" id="noteCatsModal">
   <div class="modal sm-modal">
@@ -12196,6 +12239,7 @@ document.getElementById('todayBtn').addEventListener('click',()=>{viewMon=gMon(T
   let _mobileDay = null; // index 0-6 within current viewMon week, or null = show all
 
   function _isMobile(){ return window.innerWidth <= 640; }
+  window._dcSelectedDayKey = () => (_isMobile() && _mobileDay!==null) ? tk(aD(viewMon,_mobileDay)) : null;
 
   function _mdnUpdate(dir){
     if(!_isMobile()) return;
@@ -14639,6 +14683,621 @@ if(_currentUser){
 _initAuth().catch(e => { console.error('_initAuth error:', e); });
 
 // ═══════════════════════════════════════════════════════════════════════
+// PAPER PLANNER — "The Intentional Life Planner" pages for a day
+//  • Originals are stored untouched in /planner/ and linked from the modal.
+//  • D1 Capture & Prioritise, D2 Schedule & Recover, D3 Reflect & Close and
+//    M The Five-Minute Day are rebuilt in HTML/CSS (same A4 layout, fonts and
+//    colours as the PDF) and filled with the day's data, then opened in a
+//    preview tab with "Print / Save as PDF" and "Download PDF".
+// ═══════════════════════════════════════════════════════════════════════
+window.DCPlanner = (function(){
+  const ORIGINALS = [
+    {file:'planner/The-Intentional-Life-Planner.pdf', title:'The Intentional Life Planner', sub:'13 pages · cover, system map, manual, evidence guide and all 7 templates'},
+    {file:'planner/Planner-Templates-Only.pdf',       title:'Templates only',               sub:'7 pages · D1, D2, D3, M, W1, W2, W3 — blank, ready to reprint'}
+  ];
+  const PAGE_DEFS = [
+    {id:'d1', label:'D1 · Capture & Prioritise', hint:'morning'},
+    {id:'d2', label:'D2 · Schedule & Recover',   hint:'all day'},
+    {id:'d3', label:'D3 · Reflect & Close',      hint:'evening'},
+    {id:'m',  label:'M · The Five-Minute Day',   hint:'busy or hard days'}
+  ];
+  const LIB_H2C = {src:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', sri:'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H'};
+  const LIB_PDF = {src:'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',       sri:'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3'};
+
+  const e = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hm = (h,m) => `${String(h).padStart(2,'0')}:${String(m||0).padStart(2,'0')}`;
+  const firstLine = s => String(s||'').split('\n').map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).find(Boolean) || '';
+  const ctxOf = t => t.color==='work' ? 'W' : t.color==='personal' ? 'P' : '';
+
+  // ── Data for one day ────────────────────────────────────────────────
+  function _dailyTasks(dk){
+    return (D._todos && D._todos.daily || []).filter(t => t && (!t.scheduledDate || t.scheduledDate===dk));
+  }
+  function _openTasksOrdered(dk){
+    const all = _dailyTasks(dk).filter(t=>!t.done);
+    const steps = all.filter(t=>t.ordered).sort((a,b)=>(a.seq||0)-(b.seq||0));
+    const pri = {high:0, med:1, low:2};
+    const any = all.filter(t=>!t.ordered).sort((a,b)=>(pri[a.priority]??1)-(pri[b.priority]??1));
+    return {steps, any};
+  }
+  // Default MITs: high-priority tasks first, then the next "In order" step. Max 3.
+  function defaultMits(dk){
+    const {steps, any} = _openTasksOrdered(dk);
+    const pick = any.filter(t=>t.priority==='high').slice(0,3);
+    if(pick.length<3 && steps[0]) pick.push(steps[0]);
+    return pick.slice(0,3).map(t=>t.id);
+  }
+  function _taskLabel(t, dk){
+    if(!t.ordered) return t.text;
+    const steps = _dailyTasks(dk).filter(x=>x.ordered).sort((a,b)=>(a.seq||0)-(b.seq||0));
+    const i = steps.indexOf(t);
+    return i>=0 ? `${t.text} (step ${i+1})` : t.text;
+  }
+
+  function collect(dk, opts){
+    const d = fk(dk);
+    const out = {
+      dk, fill: opts.fill!=='blank',
+      dateLong: d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+      dateShort: d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),
+      weekday: (d.getDay()+6)%7,
+      success:'', mits:[], lits:[], someday:[], dump:[], fixed:[], blocks:{}, focusNote:''
+    };
+    for(let h=6; h<=22; h++) out.blocks[h] = [];
+    if(!out.fill) return out;
+
+    const notes = (D._notesDates && D._notesDates[dk]) || {};
+    out.success = firstLine(notes.focus) || '';
+
+    // Tasks → MITs / LITs / brain dump overflow / Someday
+    const daily = _dailyTasks(dk);
+    const chosen = (opts.mits || defaultMits(dk)).map(id=>daily.find(t=>t.id===id)).filter(Boolean).slice(0,3);
+    out.mits = chosen.map(t=>({text:_taskLabel(t,dk), ctx:ctxOf(t), done:!!t.done}));
+    if(!out.mits.length && firstLine(notes.mit)) out.mits = [{text:firstLine(notes.mit), ctx:'', done:false}];
+    const {steps, any} = _openTasksOrdered(dk);
+    const rest = [...steps, ...any].filter(t=>!chosen.includes(t));
+    out.lits = rest.slice(0,5).map(t=>({text:_taskLabel(t,dk), ctx:ctxOf(t), done:false}));
+    rest.slice(5).forEach(t=>out.dump.push({tag:'L', text:_taskLabel(t,dk)}));
+    out.someday = (D._todos && D._todos.unscheduled || []).filter(t=>t && !t.done).slice(0,5).map(t=>t.text);
+
+    // Fixed calendar events → Non-negotiables; events + timed habits → time blocks
+    const evs = ((D._events && D._events[dk]) || []).filter(Boolean);
+    const timed = evs.filter(x=>x.sh!=null).sort((a,b)=>(a.sh*60+(a.sm||0))-(b.sh*60+(b.sm||0)));
+    out.fixed = timed.map(x=>({time: hm(x.sh,x.sm)+(x.eh!=null?'–'+hm(x.eh,x.em):''), title:x.title||'Event'}));
+    evs.filter(x=>x.sh==null && x.title).forEach(x=>out.dump.push({tag:'', text:'All day: '+x.title}));
+
+    const items = timed.map(x=>{
+      const s=x.sh*60+(x.sm||0); const en = x.eh!=null ? x.eh*60+(x.em||0) : s+(x.targetMinutes||60);
+      return {s, e:en, label:x.title||'Event', fixed:true};
+    });
+    (D._habits||[]).filter(h=>h && isSched(h,d)).forEach(h=>{
+      const t = getEffectiveTime(h, dk);
+      if(!t || t.sh==null){ out.dump.push({tag:'', text:(h.icon?h.icon+' ':'')+h.name+' (any time)'}); return; }
+      const s=t.sh*60+(t.sm||0); const en = t.eh!=null ? t.eh*60+(t.em||0) : s+(h.targetMinutes||30);
+      items.push({s, e:Math.max(en, s+5), label:(h.icon?h.icon+' ':'')+h.name});
+    });
+    items.sort((a,b)=>a.s-b.s).forEach(it=>{
+      const start = Math.min(22, Math.max(6, Math.floor(it.s/60)));
+      const time = hm(Math.floor(it.s/60), it.s%60)+'–'+hm(Math.floor(it.e/60)%24, it.e%60);
+      out.blocks[start].push({time, label:it.label, fixed:!!it.fixed});
+      const lastHour = Math.min(22, Math.ceil(it.e/60)-1);
+      for(let h=start+1; h<=lastHour; h++) out.blocks[h].push({cont:true, label:it.label, fixed:!!it.fixed});
+    });
+    return out;
+  }
+
+  // ── Page markup (mirrors the PDF templates) ─────────────────────────
+  const footer = (code, title, data) =>
+    `<div class="foot"><span>${code} · ${title}</span><span class="r">The Intentional Life Planner · ${e(data.dateShort)}</span></div>`;
+  const sec = (n, t, p, r, extra) =>
+    `<div class="sec">${n?`<span class="n">${n}</span>`:''}<span class="t">${t}</span>${p?`<span class="p">${p}</span>`:''}${extra||''}${r?`<span class="r">${r}</span>`:''}</div>`;
+  const fillTxt = (v, cls='') => v ? `<span class="fill ${cls}">${e(v)}</span>` : '';
+  const pw = ctx => `<span class="pw"><span class="circ${ctx==='P'?' on':''}">P</span><span class="circ${ctx==='W'?' on':''}">W</span></span>`;
+  const cb = on => `<span class="cb${on?' on':''}"></span>`;
+  const dateField = data => `<div class="datef"><span class="lab">Date</span><span class="dl">${e(data.dateLong)}</span></div>`;
+
+  function pageD1(data){
+    const days=['M','T','W','T','F','S','S'].map((x,i)=>`<span class="circ wd${i===data.weekday?' on':''}">${x}</span>`).join('');
+    const dumpRows = Array.from({length:16},(_,i)=>{
+      const it = data.dump[i];
+      return `<div class="dump-row"><span class="tag">${it&&it.tag?e(it.tag):''}</span><span class="dl">${it?fillTxt(it.text):''}</span></div>`;
+    });
+    const col1 = dumpRows.slice(0,8).join(''), col2 = dumpRows.slice(8).join('');
+    const mit = i => { const m=data.mits[i]||{};
+      return `<div class="mit">
+        <div class="mit-main">
+          <div class="mit-top"><span class="badge">M${i+1}</span><span class="dl big">${fillTxt(m.text)}</span></div>
+          <div class="mit-sub">${pw(m.ctx)}<span class="it-line"><i>Why it matters</i><span class="dl"></span></span><span class="it-line"><i>Done means</i><span class="dl"></span></span></div>
+        </div>
+        <div class="mit-side"><div><span class="lab">Est.</span> <span class="short"></span> <span class="min">min</span></div><div class="done"><span class="lab">Done</span>${cb(m.done)}</div></div>
+      </div>`; };
+    const lit = i => { const l=data.lits[i]||{};
+      return `<div class="lrow"><span class="id">L${i+1}</span><span class="dl">${fillTxt(l.text)}</span>${pw(l.ctx)}<span class="min sup">min</span>${cb(l.done)}</div>`; };
+    const wf = i => `<div class="lrow"><span class="id">W${i+1}</span><span class="dl"></span>${cb(false)}</div>`;
+    const sd = i => `<div class="lrow"><span class="id">S${i+1}</span><span class="dl">${fillTxt(data.someday[i])}</span></div>`;
+    return `<section class="page d1">
+      <div class="d1-head">
+        <div class="d1-left">
+          <div class="kicker">Daily · D1 — Capture &amp; Prioritise</div>
+          <div class="d1-date"><span class="dl date-line">${fillTxt(data.dateLong,'date')}</span><span class="wds">${days}</span></div>
+          <div class="d1-row"><i>Theme</i><span class="dl"></span><i>Day no.</i><span class="dl short2"></span></div>
+          <div class="d1-row"><i>Today is a success if…</i><span class="dl">${fillTxt(data.success)}</span></div>
+        </div>
+        <div class="d1-opt">
+          <div class="lab">Optional</div>
+          ${['Energy','Mood','Sleep'].map(x=>`<div class="opt-row"><span>${x}</span><span class="dots">${'<span class="circ"></span>'.repeat(5)}</span></div>`).join('')}
+          <div class="tiny">low → high · circle one</div>
+        </div>
+      </div>
+      <div class="rule"></div>
+      ${sec('01','Brain dump','Capture everything. Organise nothing yet.','Tag later → M · L · W · S · ✕ · ✓')}
+      <div class="cream dump"><div class="dump-cols"><div>${col1}</div><div>${col2}</div></div>
+        <div class="legend"><b>M</b> Most important <b>L</b> Less important <b>W</b> Waiting / delegated <b>S</b> Someday <b>✕</b> Drop <b>✓</b> Done now (&lt; 2 min)</div></div>
+      ${sec('02','Check-in','Optional — a few words is plenty.')}
+      <div class="checkin">${[['Right now I feel','On my mind'],['Might distract me','Would make today meaningful'],['I need more of','I need less of']].map(([a,b])=>`<div class="ci-row"><span class="ci"><i>${a}</i></span><span class="ci r"><i>${b}</i></span></div>`).join('')}</div>
+      ${sec('03','Most important tasks','Three that matter. Fewer is fine.','Rank 1–3 by writing the order beside the ID')}
+      ${mit(0)}${mit(1)}${mit(2)}
+      <div class="lists">
+        <div>${sec('04','Less important')}${[0,1,2,3,4].map(lit).join('')}</div>
+        <div>${sec('05','Waiting for')}${[0,1,2,3,4].map(wf).join('')}</div>
+        <div>${sec('06','Someday')}${[0,1,2,3,4].map(sd).join('')}</div>
+      </div>
+      ${footer('D1','Capture &amp; Prioritise',data)}
+    </section>`;
+  }
+
+  function pageD2(data){
+    const nn = Array.from({length:4},(_,i)=>{ const f=data.fixed[i];
+      return `<div class="nn-row"><span class="c1">${f?fillTxt(f.time):''}</span><span class="c2">${f?fillTxt(f.title):''}</span><span class="c3"><span></span>${cb(false)}</span></div>`; }).join('');
+    const rows = Object.keys(data.blocks).map(Number).sort((a,b)=>a-b).map(h=>{
+      const its = data.blocks[h];
+      const firsts = its.filter(x=>!x.cont), conts = its.filter(x=>x.cont);
+      const txt = x => x.cont ? `<span class="cont${x.fixed?' fx':''}">↳ ${e(x.label)}</span>`
+                              : `<span class="blk${x.fixed?' fx':''}"><b>${e(x.time)}</b> ${e(x.label)}${x.fixed?' <em>fixed</em>':''}</span>`;
+      const lines = [...firsts.map(txt), ...(firsts.length<2 ? conts.slice(0,1).map(txt) : [])];
+      const top = lines[0]||'', bottom = lines.slice(1).join(' · ');
+      return `<div class="tb-row"><span class="hr">${hm(h,0)}</span><span class="id"></span><span class="bk"><span class="half">${top}</span><span class="half">${bottom}</span></span><span class="mv"></span></div>`;
+    }).join('');
+    return `<section class="page d2">
+      <div class="head2"><div><div class="kicker">Daily · D2 — Schedule &amp; Recover</div><div class="title">The shape of the day</div></div>${dateField(data)}</div>
+      <div class="rule"></div>
+      ${sec('07','Non-negotiables','These set the structure; everything else fits around them.','','<span class="fixed-pill">Fixed</span>')}
+      <div class="nn"><div class="nn-row nn-h"><span class="c1">Time</span><span class="c2">Commitment</span><span class="c3">Prep / travel buffer</span></div>${nn}</div>
+      <div class="d2-cols">
+        <div class="tb">
+          ${sec('08','Time blocks','Write IDs, not essays.')}
+          <div class="tb-row tb-h"><span class="hr">Hour</span><span class="id">ID</span><span class="bk">Block · meals · breaks · travel · buffer</span><span class="mv">↻</span></div>
+          ${rows}
+          <div class="tb-note">Plan changed? <b>Strike the time, never the task</b> → mark ↻ → dock the ID.</div>
+        </div>
+        <div class="d2-right">
+          ${sec('09','Rescue dock')}
+          <div class="box dock"><div class="quote">A postponed task is not a failed task — it is an unfinished decision that needs a new destination.</div>
+            <div class="dk-row dk-h"><span>ID</span><span>Was · reason</span><span>New time</span><span>Status</span></div>
+            ${'<div class="dk-row"><span></span><span></span><span></span><span></span></div>'.repeat(6)}
+            <div class="dk-legend">↻ later today &nbsp;→ tomorrow &nbsp;⇢ date &nbsp;<b>D</b> delegated &nbsp;✕ cancelled<br>3rd move? Shrink · anchor · delegate · cancel.</div></div>
+          ${sec('10','Midday reset','Two minutes.')}
+          <div class="cream midday">
+            <div class="md-row"><i>Completed</i></div><div class="md-row"><i>What changed</i></div>
+            <div class="md-row"><i>Most important now</i><span class="idf"><span class="lab">ID</span><span class="short"></span></span></div>
+            <div class="md-row"><i>To reschedule</i></div>
+            <div class="md-row last"><i>Is the rest realistic?</i><span class="yn"><span class="circ"></span> Yes <span class="circ"></span> Trim LITs</span></div>
+          </div>
+          ${sec('11','Quick capture','Jot it, don\'t act on it.')}
+          <div class="qc">${'<div class="ql"></div>'.repeat(6)}</div>
+        </div>
+      </div>
+      ${footer('D2','Schedule &amp; Recover',data)}
+    </section>`;
+  }
+
+  function pageD3(data){
+    const n = i => `<span class="num">${i}</span>`;
+    const box = (title, rows) => `<div class="cream gd"><div class="gd-t">${title}</div>${rows.map(r=>`<div class="gd-row">${r?`<i>${r}</i>`:''}</div>`).join('')}</div>`;
+    return `<section class="page d3">
+      <div class="head2 d3h"><div><div class="kicker">Daily · D3 — Reflect &amp; Close</div><div class="title">Closing the day</div></div>
+        <div class="d3-right">${dateField(data)}<div class="pill"><span class="circ"></span>Day closed</div></div></div>
+      <div class="rule"></div>
+      <div class="box core">
+        <div class="core-h"><span class="ct">The core</span><i>Three minutes, most evenings</i></div>
+        <div class="core-cols">
+          <div>
+            <div class="sub">A · Wins &amp; what I'm proud of</div>
+            ${[1,2,3].map(i=>`<div class="core-line">${n(i)}</div>`).join('')}
+            <div class="sub" style="margin-top:3.2mm">C · Close the day</div>
+            <div class="core-line it"><i>Every open ID has a destination</i>${cb(false)}</div>
+            <div class="core-line it"><i>Tomorrow's first action</i></div>
+            <div class="core-line it"><i>Tonight I can leave behind</i></div>
+          </div>
+          <div>
+            <div class="sub">B · Three good things</div>
+            ${[1,2,3].map(i=>`<div class="core-line">${n(i)}</div><div class="core-line why"><i>why it happened · my part in it</i></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      ${sec('','Go deeper','A menu, not a checklist — choose one or two.')}
+      <div class="gd-grid">
+        ${box('Gratitude',['Genuinely grateful for','Someone made my day better','I did something for someone'])}
+        ${box('Energy &amp; attention',['Gave me energy','Drained me','Distracted me'])}
+        ${box('Self-awareness',['I learned about myself','',''])}
+        ${box('Adjust',['Stop','Continue','Next time I\'ll try'])}
+      </div>
+      ${sec('','Free writing','Whatever needs to be said — or nothing at all.')}
+      <div class="fw">${'<div class="ql"></div>'.repeat(10)}</div>
+      ${footer('D3','Reflect &amp; Close',data)}
+    </section>`;
+  }
+
+  function pageM(data){
+    const m = data.mits[0]||{};
+    const dump = Array.from({length:11},(_,i)=>{ const it=data.dump[i];
+      return `<div class="dump-row"><span class="tag">${it&&it.tag?e(it.tag):''}</span><span class="dl">${it?fillTxt(it.text):''}</span></div>`; }).join('');
+    const fixed = Array.from({length:5},(_,i)=>{ const f=data.fixed[i];
+      return `<div class="nn-row two"><span class="c1">${f?fillTxt(f.time):''}</span><span class="c2">${f?fillTxt(f.title):''}</span></div>`; }).join('');
+    const others = [...data.mits.slice(1).map((x,i)=>({id:'M'+(i+2),text:x.text})), ...data.lits.map((x,i)=>({id:'L'+(i+1),text:x.text}))];
+    const goes = Array.from({length:4},(_,i)=>{ const o=others[i];
+      return `<div class="eg-row"><span>${o?e(o.id):''}</span><span>${o?fillTxt(o.text):''}</span><span></span><span></span></div>`; }).join('');
+    return `<section class="page mday">
+      <div class="head2"><div><div class="kicker">Daily · M — For busy or difficult days</div><div class="title">The Five-Minute Day</div></div>${dateField(data)}</div>
+      <div class="rule"></div>
+      <div class="m-intro"><i>A light day still counts. Do the minimum — that is the whole point.</i></div>
+      <div class="m-cols">
+        <div>
+          ${sec('1','Today, good enough is…')}
+          <div class="ge"><div class="ql">${fillTxt(data.success)}</div><div class="ql"></div><div class="ql"></div></div>
+          ${sec('2','Out of my head','Quick dump — tag later if at all')}
+          <div class="cream dump m">${dump}</div>
+          ${sec('3','Fixed today','','','<span class="fixed-pill">Fixed</span>')}
+          <div class="nn m"><div class="nn-row nn-h two"><span class="c1">Time</span><span class="c2">Commitment</span></div>${fixed}</div>
+        </div>
+        <div>
+          ${sec('4','The one thing','If only this happens, today worked.')}
+          <div class="box one">
+            <div class="one-main"><div class="one-top"><span class="badge">M1</span><span class="one-txt">${e(m.text||'')}</span></div><div class="one-done"><i>Done means</i><span class="dl"></span></div></div>
+            <div class="one-side"><div><span class="lab">At</span> <span class="short"></span></div><div class="done"><span class="lab">Done</span>${cb(m.done)}</div></div>
+          </div>
+          ${sec('5','Everything else goes…')}
+          <div class="box eg"><div class="eg-row eg-h"><span>ID</span><span>What</span><span>Where to</span><span>Status</span></div>${goes}
+            <div class="dk-legend">→ tomorrow &nbsp;⇢ date &nbsp;<b>D</b> delegated &nbsp;✕ let go</div></div>
+          <div class="box eve"><div class="eve-h"><span class="ct">Evening · 90 seconds</span><span class="pill sm"><span class="circ"></span>Closed</span></div>
+            <div class="core-line it"><i>One good thing</i></div><div class="core-line it"><i>Because</i></div>
+            <div class="core-line it"><i>Tomorrow's first action</i></div><div class="core-line it"><i>I showed up today</i>${cb(false)}</div></div>
+        </div>
+      </div>
+      ${sec('','Notes')}
+      <div class="fw">${'<div class="ql"></div>'.repeat(5)}</div>
+      ${footer('M','The Five-Minute Day',data)}
+    </section>`;
+  }
+
+  // ── Stylesheet (A4, mm units; tokens from the planner) ─────────────
+  const CSS = `
+@page{size:A4;margin:0}
+:root{--ivory:#FBF8F1;--cream:#F4EEE2;--sage:#DCE3D5;--forest:#3D5244;--terra:#B96F52;--terra-l:#F2E2D8;--taupe:#A8998A;--rule:#CEC4B6;--char:#2D2C2A;--soft:#6B635A}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#E7E1D6;font-family:Inter,system-ui,sans-serif;color:var(--char);-webkit-font-smoothing:antialiased}
+i{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:400;color:var(--soft)}
+.page{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;padding:13mm 13mm 0 13mm;page-break-after:always;break-after:page}
+.kicker{font-weight:600;font-size:6.6pt;letter-spacing:.22em;text-transform:uppercase;color:var(--terra)}
+.title{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:25pt;color:var(--forest);line-height:1.1;margin-top:.6mm}
+.rule{border-top:.8pt solid var(--forest);margin-top:2.4mm}
+.lab{font-weight:600;font-size:6pt;letter-spacing:.2em;text-transform:uppercase;color:var(--char)}
+.tiny{font-size:5.6pt;color:var(--soft);margin-top:1mm}
+.dl{flex:1;min-width:0;border-bottom:.6pt solid var(--rule);min-height:4.6mm;display:flex;align-items:flex-end;overflow:hidden}
+.fill{display:block;width:100%;font-size:8.6pt;line-height:1.25;color:#1F2A23;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 .6mm .4mm}
+.fill.date{font-size:10pt;font-weight:500}
+.short{display:inline-block;width:9mm;border-bottom:.6pt solid var(--char);height:3mm;vertical-align:baseline}
+.min{font-size:6.2pt;color:var(--soft)} .sup{align-self:flex-start;margin-top:1.3mm}
+.circ{display:inline-flex;align-items:center;justify-content:center;width:3.7mm;height:3.7mm;border:.6pt solid var(--char);border-radius:50%;font-size:5.2pt;font-weight:500;color:var(--char);flex-shrink:0}
+.circ.on{background:var(--forest);border-color:var(--forest);color:#fff}
+.cb{display:inline-block;width:3.5mm;height:3.5mm;border:.75pt solid var(--char);border-radius:.9mm;flex-shrink:0;position:relative}
+.cb.on::after{content:'';position:absolute;left:1.05mm;top:.35mm;width:.9mm;height:1.8mm;border:solid var(--forest);border-width:0 .9pt .9pt 0;transform:rotate(45deg)}
+.tag{width:6.2mm;height:4.6mm;border:.6pt dashed var(--taupe);border-radius:1.2mm;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:6.4pt;font-weight:600;color:var(--forest)}
+.sec{display:flex;align-items:baseline;gap:2.2mm;margin:4.6mm 0 2.2mm;white-space:nowrap}
+.sec .n{font-weight:600;font-size:6.4pt;color:var(--terra);letter-spacing:.06em}
+.sec .t{font-weight:600;font-size:7.4pt;letter-spacing:.24em;text-transform:uppercase;color:var(--forest)}
+.sec .p{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:10.5pt;color:var(--soft);letter-spacing:0}
+.sec .r{margin-left:auto;font-size:6.2pt;color:var(--soft)}
+.cream{background:var(--cream);border-radius:2.4mm}
+.box{border:.9pt solid var(--forest);border-radius:2.6mm}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:7.6mm;height:7.6mm;border-radius:50%;background:var(--forest);color:#fff;font-weight:600;font-size:7pt;flex-shrink:0}
+.pw{display:inline-flex;gap:.5mm;flex-shrink:0}
+.pw .circ{width:3.4mm;height:3.4mm;font-size:5pt}
+.foot{position:absolute;left:13mm;right:13mm;bottom:9mm;display:flex;justify-content:space-between;font-size:6pt;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+.foot .r{letter-spacing:.04em;text-transform:none;font-size:6.6pt;color:var(--taupe)}
+.ql{border-bottom:.6pt solid var(--rule);height:8mm;display:flex;align-items:flex-end}
+/* D1 */
+.d1-head{display:grid;grid-template-columns:1fr 50mm;gap:7mm}
+.d1-left .kicker{margin-bottom:5mm}
+.d1-date{display:flex;align-items:flex-end;gap:4mm}
+.date-line{border-bottom:.8pt solid var(--char);min-height:6mm}
+.wds{display:flex;gap:.7mm;padding-bottom:1mm}
+.wds .circ{width:4mm;height:4mm;font-size:5.4pt}
+.d1-row{display:flex;align-items:flex-end;gap:3mm;margin-top:4.2mm}
+.d1-row i{font-size:11.5pt;color:var(--char);white-space:nowrap}
+.short2{flex:0 0 28mm}
+.d1-opt{border-left:.6pt solid var(--rule);padding-left:4mm}
+.d1-opt .lab{margin-bottom:3mm}
+.opt-row{display:flex;justify-content:space-between;align-items:center;font-size:6.8pt;margin-bottom:3.1mm}
+.dots{display:flex;gap:.5mm}.dots .circ{width:3.4mm;height:3.4mm}
+.d1 .rule{margin-top:3mm}
+.dump{padding:3.2mm 4mm 2.4mm}
+.dump-cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.dump-row{display:flex;align-items:flex-end;gap:2.6mm;height:7.2mm}
+.dump-row .dl{border-color:#BFB3A3}
+.legend{font-size:6pt;color:var(--soft);margin-top:2.4mm;word-spacing:.6mm}.legend b{color:var(--char);margin-left:2mm}.legend b:first-child{margin-left:0}
+.checkin .ci-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:.6pt solid var(--rule);height:7mm;align-items:flex-end}
+.checkin i{font-size:10.5pt;color:var(--char)}
+.ci{padding-bottom:.8mm}.ci.r{border-left:.6pt solid var(--rule);padding-left:3mm}
+.mit{display:grid;grid-template-columns:1fr 25mm;border:.9pt solid var(--forest);border-radius:2.6mm;height:18mm;margin-bottom:2mm}
+.mit-main{padding:2.2mm 3mm 1.6mm}
+.mit-top{display:flex;align-items:flex-end;gap:3mm}
+.dl.big .fill{font-size:9.6pt;font-weight:500}
+.mit-sub{display:flex;align-items:flex-end;gap:2.6mm;margin-top:1.2mm;padding-left:.6mm}
+.it-line{flex:1;display:flex;align-items:flex-end;gap:2mm}.it-line i{font-size:10pt;white-space:nowrap}
+.mit-side{border-left:.6pt solid var(--rule);margin:2mm 0;padding:0 2.6mm;display:flex;flex-direction:column;justify-content:space-between}
+.mit-side>div:first-child,.one-side>div:first-child{display:flex;align-items:flex-end;gap:1.2mm;white-space:nowrap}
+.mit-side .short,.one-side .short{width:7mm}
+.done{display:flex;justify-content:space-between;align-items:center}
+.lists{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm}
+.lists>*,.m-cols>*,.d2-cols>*,.core-cols>*,.gd-grid>*,.d1-head>*,.mit>*,.one>*,.dump-cols>*{min-width:0}
+.lists .sec{margin-top:3.4mm}
+.lrow{display:flex;align-items:flex-end;gap:1.6mm;height:6.6mm;border-bottom:.6pt solid var(--rule)}
+.lrow .dl{border:none}
+.lrow .id{font-size:6.2pt;color:var(--soft);width:4.6mm;padding-bottom:1.2mm}
+.lrow .cb,.lrow .pw{margin-bottom:1mm}
+/* D2 / D3 / M heads */
+.head2{display:flex;justify-content:space-between;align-items:flex-end}
+.datef{display:flex;align-items:flex-end;gap:2mm;width:58mm;padding-bottom:1mm}
+.datef .dl{border-color:var(--terra);font-size:7.6pt;color:#1F2A23;padding:0 .5mm .4mm;white-space:nowrap}
+.fixed-pill{display:inline-block;background:var(--terra);color:#fff;font-weight:600;font-size:5.6pt;letter-spacing:.18em;text-transform:uppercase;padding:.5mm 1.8mm;border-radius:1mm;align-self:center}
+.nn{background:var(--terra-l);border-left:2mm solid var(--terra);border-radius:0 2.4mm 2.4mm 0;padding:2.2mm 4mm 1.6mm}
+.nn-row{display:grid;grid-template-columns:24mm 1fr 52mm;height:7mm;align-items:flex-end;border-bottom:.6pt solid #E1C7B8}
+.nn-row.two{grid-template-columns:22mm 1fr}
+.nn-row>span{height:100%;display:flex;align-items:flex-end;padding:0 1.6mm .4mm}
+.nn-row .c2,.nn-row .c3{border-left:.6pt solid #E1C7B8}
+.nn-row .c3{justify-content:space-between;align-items:center;padding-top:1.4mm}
+.nn-h{height:5mm;border-bottom:.8pt solid var(--terra)}
+.nn-h>span{font-weight:600;font-size:5.8pt;letter-spacing:.18em;text-transform:uppercase;color:var(--terra);border:none !important}
+.d2-cols{display:grid;grid-template-columns:104mm 1fr;gap:6mm}
+.tb .sec{margin-bottom:2mm}
+.tb-row{display:grid;grid-template-columns:11mm 10mm 1fr 9mm;height:10.15mm;border-bottom:.6pt solid var(--rule)}
+.tb-row>span{display:flex}
+.tb-row .hr{font-size:7pt;font-weight:500;padding-top:.8mm}
+.tb-row .id{border-left:.6pt solid var(--rule)}
+.tb-row .bk{flex-direction:column}
+.tb-row .half{flex:1;display:flex;align-items:center;padding:0 1.6mm;font-size:7.4pt;line-height:1.15;overflow:hidden;white-space:nowrap}
+.tb-row .half:first-child{border-bottom:.5pt dotted #D9D0C4}
+.tb-row .mv{background:var(--ivory);border-left:.6pt solid var(--rule)}
+.tb-h{height:5.4mm;border-bottom:.9pt solid var(--forest)}
+.tb-h>span{font-weight:600;font-size:5.6pt;letter-spacing:.16em;text-transform:uppercase;align-items:center;border:none !important;background:none !important;padding:0}
+.tb-h .bk{padding-left:1.6mm;flex-direction:row !important;align-items:center}.tb-h .id{padding-left:1.2mm}.tb-h .mv{justify-content:center}
+.blk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1F2A23}.blk b{font-weight:600;font-size:6.6pt;color:var(--forest);margin-right:.8mm}
+.blk.fx,.blk.fx b{color:var(--terra)}.blk em{font-style:normal;font-size:5pt;letter-spacing:.14em;text-transform:uppercase;border:.5pt solid var(--terra);border-radius:.8mm;padding:0 .8mm;margin-left:1mm;vertical-align:1px}
+.cont{color:var(--taupe);font-size:6.8pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cont.fx{color:#D4A48F}
+.tb-note{font-size:6.2pt;color:var(--soft);margin-top:2mm}.tb-note b{color:var(--char);font-weight:600}
+.dock{padding:2.8mm 3.4mm 2.4mm}
+.quote{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:10.6pt;line-height:1.25;color:var(--char);margin-bottom:2mm}
+.dk-row{display:grid;grid-template-columns:9mm 1fr 17mm 13mm;height:7.3mm;border-bottom:.6pt solid var(--rule)}
+.dk-row>span+span{border-left:.6pt solid var(--rule)}
+.dk-h{height:4.6mm;border-bottom:.9pt solid var(--forest)}
+.dk-h>span{font-weight:600;font-size:5.4pt;letter-spacing:.14em;text-transform:uppercase;border:none !important;padding-left:.6mm}
+.dk-legend{font-size:6pt;color:var(--soft);margin-top:2mm;line-height:1.55}.dk-legend b{color:var(--char)}
+.midday{padding:1.6mm 3.4mm 1.4mm}
+.md-row{display:flex;justify-content:space-between;align-items:flex-end;height:7.5mm;border-bottom:.6pt solid #DCD2C3;padding-bottom:.8mm}
+.md-row.last{border:none}.md-row i{font-size:10.5pt;color:var(--char)}
+.idf{display:flex;align-items:flex-end;gap:1.6mm}.yn{display:flex;align-items:center;gap:1.2mm;font-size:6.6pt}
+.qc .ql{height:7.3mm}
+/* D3 */
+.d3h{align-items:flex-end}
+.d3-right{display:flex;flex-direction:column;align-items:flex-end;gap:3mm}
+.pill{display:inline-flex;align-items:center;gap:2mm;border:.9pt solid var(--forest);border-radius:99px;padding:1.2mm 3mm;width:50mm;font-weight:600;font-size:6pt;letter-spacing:.2em;text-transform:uppercase}
+.pill.sm{width:auto;padding:.8mm 2.4mm}
+.core{padding:3mm 4mm 2.6mm;margin-top:4mm}
+.core-h{display:flex;justify-content:space-between;align-items:baseline}
+.ct{font-family:'Cormorant Garamond',Georgia,serif;font-size:14pt;color:var(--forest)}
+.core-h i{font-size:10pt}
+.core-cols{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin-top:1.4mm}
+.sub{font-weight:600;font-size:6pt;letter-spacing:.18em;text-transform:uppercase;color:var(--terra);margin-bottom:.6mm}
+.core-line{display:flex;justify-content:space-between;align-items:flex-end;height:7.6mm;border-bottom:.6pt solid var(--rule);padding-bottom:.8mm}
+.core-line.it i{font-size:10.5pt;color:var(--char)}
+.core-line.why{height:6.2mm;border-color:#E3DBCF;padding-left:6mm}.core-line.why i{font-size:9pt;color:var(--taupe)}
+.num{font-family:'Cormorant Garamond',Georgia,serif;font-size:11pt;color:var(--terra)}
+.gd-grid{display:grid;grid-template-columns:1fr 1fr;gap:3.4mm}
+.gd{padding:2.6mm 3.4mm 1.6mm}
+.gd-t{font-weight:600;font-size:6.2pt;letter-spacing:.2em;text-transform:uppercase;color:var(--forest)}
+.gd-row{height:7.5mm;border-bottom:.6pt solid #DCD2C3;display:flex;align-items:flex-end;padding-bottom:.8mm}
+.gd-row i{font-size:10.5pt;color:var(--char)}
+.fw .ql{height:8mm}
+/* M */
+.m-intro{margin-top:4mm}.m-intro i{font-size:12pt;color:var(--char)}
+.m-cols{display:grid;grid-template-columns:88mm 1fr;gap:7mm}
+.m-cols .sec{margin-top:4.6mm}
+.ge .ql{height:8mm}
+.dump.m{padding:2.6mm 4mm 2.4mm}
+.nn.m{margin-top:0}
+.one{display:grid;grid-template-columns:1fr 22mm;padding:2.6mm 3mm}
+.one-top{display:flex;align-items:flex-end;gap:3mm}
+.one-txt{flex:1;min-width:0;height:13.2mm;line-height:6.6mm;font-size:8.6pt;font-weight:500;color:#1F2A23;padding:0 .6mm;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6.6mm - .6pt),var(--rule) calc(6.6mm - .6pt),var(--rule) 6.6mm)}
+.one-top{align-items:flex-start}
+.one-done{display:flex;align-items:flex-end;gap:2mm;margin-left:10.6mm;margin-top:1mm}.one-done i{font-size:10pt;white-space:nowrap}
+.one-side{border-left:.6pt solid var(--rule);padding-left:2.4mm;display:flex;flex-direction:column;justify-content:space-between}
+.eg{padding:2.2mm 3mm 2.2mm}
+.eg-row{display:grid;grid-template-columns:9mm 1fr 17mm 13mm;height:7.3mm;border-bottom:.6pt solid var(--rule);align-items:flex-end}
+.eg-row>span{height:100%;display:flex;align-items:flex-end;padding:0 .8mm .5mm;font-size:7.4pt;overflow:hidden}
+.eg-row>span+span{border-left:.6pt solid var(--rule)}
+.eg-h{height:4.6mm;border-bottom:.9pt solid var(--forest)}.eg-h>span{font-weight:600;font-size:5.4pt;letter-spacing:.14em;text-transform:uppercase;border:none !important}
+.eve{padding:3mm 4mm 2.4mm;margin-top:4.6mm}
+.eve-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6mm}
+/* Screen preview */
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#2F3E35;color:#fff;font:500 13px Inter,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.bar .t{flex:1;min-width:150px;font-family:'Cormorant Garamond',Georgia,serif;font-size:18px}
+.bar button{font:600 12px Inter,sans-serif;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:#F4EEE2;color:#2F3E35}
+.bar button.pri{background:#B96F52;color:#fff}.bar button:disabled{opacity:.6;cursor:default}
+.bar .msg{width:100%;font-size:11px;opacity:.85}
+.pages{padding:18px 0 30px}
+@media(max-width:600px){.bar{padding:8px 10px;gap:6px}.bar .t{flex-basis:100%;font-size:15px}.bar button{padding:7px 10px;font-size:11px}.bar .msg{font-size:10px}.pages{padding-top:10px}}
+.pages .page{margin:0 auto 16px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+@media print{body{background:#fff}.bar{display:none}.pages{padding:0}.pages .page{margin:0;box-shadow:none}.fitwrap{zoom:1 !important}}
+body.capturing .fitwrap{zoom:1 !important}
+`;
+
+  // ── Preview document ────────────────────────────────────────────────
+  function buildDoc(dk, opts){
+    const data = collect(dk, opts);
+    const pages = (opts.pages && opts.pages.length ? opts.pages : ['d1','d2','d3']);
+    const html = pages.map(p => p==='d1'?pageD1(data):p==='d2'?pageD2(data):p==='d3'?pageD3(data):pageM(data)).join('');
+    const fname = `Daily-Plan-${dk}.pdf`;
+    const auto = opts.auto || '';
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily plan · ${e(data.dateLong)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>${CSS}</style></head><body>
+<div class="bar"><span class="t">${e(data.dateLong)} · ${pages.length} page${pages.length>1?'s':''}</span>
+  <button class="pri" id="pPrint">🖨 Print / Save as PDF</button><button id="pDl">⬇ Download PDF</button><button id="pClose">Close</button>
+  <span class="msg" id="pMsg">“Print / Save as PDF” gives the sharpest result — choose <b>Save as PDF</b> as the printer, A4, 100% scale.</span></div>
+<div class="pages"><div class="fitwrap" id="fit">${html}</div></div>
+<script>
+(function(){
+  var FNAME=${JSON.stringify(fname)}, AUTO=${JSON.stringify(auto)};
+  var LIBS=[${JSON.stringify(LIB_H2C)},${JSON.stringify(LIB_PDF)}];
+  var fit=document.getElementById('fit');
+  // Shrink the A4 pages to the screen width on phones (zoom changes layout, so no sideways scrolling)
+  function doFit(){ fit.style.zoom=''; var w=document.documentElement.clientWidth, pw=fit.firstElementChild?fit.firstElementChild.offsetWidth:794;
+    var s=Math.min(1,(w-12)/pw); fit.style.zoom = s<1 ? String(s) : ''; }
+  window.addEventListener('resize',doFit); doFit();
+  function load(l){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=l.src; s.integrity=l.sri; s.crossOrigin='anonymous'; s.onload=res; s.onerror=function(){rej(new Error('Could not load '+l.src));}; document.head.appendChild(s); }); }
+  // Fonts load after the script (a slow font server must never block the buttons);
+  // Print/Download wait for them, but never longer than a few seconds.
+  function cssReady(){ return new Promise(function(res){
+    var t=setTimeout(res,4000);
+    (function chk(){ var l=document.getElementById('ppFonts'); if(!l) return setTimeout(chk,40);
+      if(l.sheet){ clearTimeout(t); return res(); }
+      l.addEventListener('load',function(){clearTimeout(t);res();}); l.addEventListener('error',function(){clearTimeout(t);res();}); })();
+  }); }
+  function ready(){ return cssReady().then(function(){
+    if(!document.fonts) return;
+    var faces=['400 10px Inter','500 10px Inter','600 10px Inter','500 20px "Cormorant Garamond"','italic 400 12px "Cormorant Garamond"'];
+    return Promise.race([Promise.all(faces.map(function(f){ return document.fonts.load(f).catch(function(){}); })).then(function(){ return document.fonts.ready; }),
+                         new Promise(function(r){ setTimeout(r,5000); })]);
+  }); }
+  function doPrint(){ ready().then(function(){ setTimeout(function(){ window.print(); },150); }); }
+  async function doDl(){
+    var b=document.getElementById('pDl'), m=document.getElementById('pMsg');
+    b.disabled=true; b.textContent='Preparing…';
+    try{
+      if(!window.html2canvas) await load(LIBS[0]);
+      if(!window.jspdf) await load(LIBS[1]);
+      await ready();
+      document.body.classList.add('capturing'); fit.style.zoom='';
+      var pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+      var pages=document.querySelectorAll('.page');
+      for(var i=0;i<pages.length;i++){
+        var c=await window.html2canvas(pages[i],{scale:2.4,backgroundColor:'#ffffff',logging:false,useCORS:true});
+        if(i) pdf.addPage('a4','portrait');
+        pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,297,undefined,'FAST');
+      }
+      pdf.save(FNAME);
+      m.textContent='✓ Downloaded '+FNAME;
+    }catch(err){ m.textContent='⚠ '+(err&&err.message||err)+' — use “Print / Save as PDF” instead.'; }
+    document.body.classList.remove('capturing'); doFit();
+    b.disabled=false; b.textContent='⬇ Download PDF';
+  }
+  document.getElementById('pPrint').onclick=doPrint;
+  document.getElementById('pDl').onclick=doDl;
+  document.getElementById('pClose').onclick=function(){ window.close(); };
+  window.__plannerReady=ready;
+  if(AUTO==='print') doPrint(); else if(AUTO==='download') doDl();
+})();
+<\/script>
+<link id="ppFonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600;700&display=swap">
+</body></html>`;
+  }
+
+  // Opens the pages as a real document (blob URL) in a new tab.
+  function openPreview(dk, opts){
+    const url = URL.createObjectURL(new Blob([buildDoc(dk, opts)], {type:'text/html;charset=utf-8'}));
+    const w = window.open(url, '_blank');
+    if(!w){ URL.revokeObjectURL(url); showToast('⚠ Allow pop-ups for this site to open the printable pages'); return null; }
+    setTimeout(()=>URL.revokeObjectURL(url), 10*60*1000);
+    return w;
+  }
+
+  // ── Modal ───────────────────────────────────────────────────────────
+  let _dk = null;
+  function _taskOptions(dk){
+    const daily = _dailyTasks(dk), def = new Set(defaultMits(dk));
+    const {steps, any} = _openTasksOrdered(dk);
+    const list = [...steps, ...any];
+    const done = daily.filter(t=>t.done);
+    return {list, done, def};
+  }
+  function renderModal(){
+    const body = document.getElementById('ppBody');
+    const {list, def} = _taskOptions(_dk);
+    const evs = ((D._events && D._events[_dk]) || []).filter(x=>x && x.sh!=null).length;
+    const habList = (D._habits||[]).filter(h=>h && isSched(h, fk(_dk)));
+    const timedH = habList.filter(h=>{ const t=getEffectiveTime(h,_dk); return t && t.sh!=null; }).length, anyH = habList.length - timedH;
+    body.innerHTML = `
+      <div class="pp-intro">Print your day in the <b>Intentional Life Planner</b> format — filled with your tasks, calendar and habit times, with space to write by hand.</div>
+      <div class="pp-sec">Your day</div>
+      <div class="pp-row"><label class="pp-lab" for="ppDate">Date</label><input type="date" id="ppDate" class="pp-in" value="${_dk}"></div>
+      <div class="pp-chips">${PAGE_DEFS.map(p=>`<label class="pp-chip"><input type="checkbox" class="pp-page" value="${p.id}"${p.id!=='m'?' checked':''}><span><b>${p.label}</b><small>${p.hint}</small></span></label>`).join('')}</div>
+      <div class="pp-row pp-fill">
+        <label><input type="radio" name="ppFill" value="plan" checked> Fill with my plan</label>
+        <label><input type="radio" name="ppFill" value="blank"> Blank pages (date only)</label>
+      </div>
+      <div class="pp-mits">
+        <div class="pp-lab">Most important tasks <small>— up to 3 (M1–M3). The rest become L1–L5.</small></div>
+        ${list.length ? list.map(t=>`<label class="pp-task"><input type="checkbox" class="pp-mit" value="${e(t.id)}"${def.has(t.id)?' checked':''}><span>${e(_taskLabel(t,_dk))}${t.priority==='high'&&!t.ordered?' <em>high</em>':''}${t.ordered?' <em>in order</em>':''}</span></label>`).join('')
+          : `<div class="pp-empty">No open tasks in your Daily list for this date.</div>`}
+        <div class="pp-meta">${evs} calendar event${evs===1?'':'s'} → Non-negotiables · ${timedH} timed habit${timedH===1?'':'s'} → Time blocks${anyH?` · ${anyH} without a time → Brain dump`:''}</div>
+      </div>
+      <div class="pp-actions">
+        <button class="btn primary" id="ppPrint">🖨 Print / Save as PDF</button>
+        <button class="btn" id="ppDownload">⬇ Download PDF</button>
+        <button class="btn" id="ppPreview">👁 Preview</button>
+      </div>
+      <div class="pp-sec">Original planner files</div>
+      ${ORIGINALS.map(o=>`<div class="pp-file"><span class="pp-ficon">📕</span><span class="pp-fmain"><b>${e(o.title)}</b><small>${e(o.sub)}</small></span>
+        <a class="btn sm" href="${o.file}" target="_blank" rel="noopener">Open</a><a class="btn sm" href="${o.file}" download>Download</a></div>`).join('')}
+    `;
+    const limit = () => { const boxes=[...body.querySelectorAll('.pp-mit')]; const n=boxes.filter(b=>b.checked).length; boxes.forEach(b=>{ b.disabled=!b.checked && n>=3; }); };
+    body.querySelectorAll('.pp-mit').forEach(b=>b.addEventListener('change',limit)); limit();
+    body.querySelector('#ppDate').addEventListener('change',ev=>{ if(ev.target.value){ _dk=ev.target.value; renderModal(); } });
+    const fillToggle = () => { const blank = body.querySelector('input[name="ppFill"]:checked').value==='blank'; body.querySelector('.pp-mits').style.opacity = blank?'.4':''; body.querySelector('.pp-mits').style.pointerEvents = blank?'none':''; };
+    body.querySelectorAll('input[name="ppFill"]').forEach(r=>r.addEventListener('change',fillToggle));
+    const go = auto => {
+      const pages = [...body.querySelectorAll('.pp-page:checked')].map(x=>x.value);
+      if(!pages.length){ showToast('Pick at least one page'); return; }
+      const mits = [...body.querySelectorAll('.pp-mit:checked')].map(x=>x.value);
+      const fill = body.querySelector('input[name="ppFill"]:checked').value;
+      openPreview(_dk, {pages, mits, fill, auto});
+    };
+    body.querySelector('#ppPrint').onclick = () => go('print');
+    body.querySelector('#ppDownload').onclick = () => go('download');
+    body.querySelector('#ppPreview').onclick = () => go('');
+  }
+  function open(dk){
+    _dk = (dk && /^\d{4}-\d{2}-\d{2}$/.test(dk)) ? dk : TODAY_KEY;
+    renderModal();
+    document.getElementById('plannerModal').classList.add('open');
+  }
+  function close(){ document.getElementById('plannerModal').classList.remove('open'); }
+  document.getElementById('closePlannerModal').addEventListener('click', close);
+  document.getElementById('plannerModal').addEventListener('click', ev=>{ if(ev.target.id==='plannerModal') close(); });
+
+  return { open, close, buildDoc, collect, defaultMits, openPreview, ORIGINALS };
+})();
+
+// Entry points for the paper planner
+document.getElementById('navPlannerBtn').addEventListener('click',()=>DCPlanner.open((window._dcSelectedDayKey&&window._dcSelectedDayKey())||TODAY_KEY));
+document.getElementById('printDayBtn').addEventListener('click',()=>DCPlanner.open((window._dcSelectedDayKey&&window._dcSelectedDayKey())||TODAY_KEY));
+document.getElementById('mobilePlannerBtn').addEventListener('click',()=>{ if(typeof window.closeMenu==='function') window.closeMenu(); setTimeout(()=>DCPlanner.open((window._dcSelectedDayKey&&window._dcSelectedDayKey())||TODAY_KEY),80); });
+
+// ═══════════════════════════════════════════════════════════════════════
 // GEMINI CLIENT — shared by the AI Planner and Settings → "Test Key"
 //  • Auto-picks a current model and falls back when one is retired,
 //    busy (5xx) or out of free quota (429); remembers the one that worked.
@@ -15064,6 +15723,7 @@ window.DCGemini = (function(){
   }
 
   $id('navAiPlanBtn').addEventListener('click', openPlanner);
+  $id('aipPrintBtn').addEventListener('click', ()=>{ const dk=_targetDate||TODAY_KEY; closePlanner(); if(window.DCPlanner) DCPlanner.open(dk); });
   $id('aipClose').addEventListener('click', closePlanner);
 
   // ── Action button dispatcher ───────────────────────────────────────
