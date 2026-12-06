@@ -426,6 +426,9 @@
 }
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,108,108,0.4);}50%{box-shadow:0 0 0 5px rgba(242,108,108,0);}}
 .aip-mic-btn:disabled{opacity:.35;cursor:not-allowed;}
+.aip-mic-btn.transcribing{opacity:1 !important;color:var(--teal2);border-color:var(--teal);animation:micBusy 1s ease-in-out infinite;cursor:progress !important;}
+.aip-mic-btn.retry{color:var(--amber);border-color:var(--amber);}
+@keyframes micBusy{0%,100%{background:rgba(31,122,140,0.08);}50%{background:rgba(31,122,140,0.3);}}
 /* context-area mic sits in the top-right of its wrapper */
 .aip-context-mic-wrap{
   position:relative;
@@ -6309,19 +6312,18 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover{
 
     <div class="settings-divider"></div>
 
-    <!-- Voice-to-Text (optional AssemblyAI) -->
+    <!-- Voice-to-Text -->
     <div class="settings-section">
       <div class="settings-section-label">🎙 Voice-to-Text</div>
-      <div class="settings-section-desc">The mic button uses your browser's free built-in speech recognition. If your browser doesn't support it, you can optionally add an <a href="https://www.assemblyai.com/" target="_blank" rel="noopener" style="color:var(--teal2);text-decoration:none;">AssemblyAI</a> key as a fallback — free tier gives 100 hours/month.</div>
+      <div class="settings-section-desc">The 🎙 buttons in the AI planner turn your speech into text. Gemini understands Bulgarian, English or both mixed, and uses the Gemini key above — nothing else to set up.</div>
       <div class="settings-key-wrap">
-        <input type="password" class="settings-key-input" id="settingsAssemblyKey" placeholder="Optional — leave blank to use browser speech" autocomplete="off" spellcheck="false">
-        <button class="settings-key-toggle" id="settingsAssemblyKeyToggle" title="Show/hide">👁</button>
+        <select class="settings-key-input" id="settingsVoiceEngine" style="cursor:pointer;background:transparent;color:var(--text);width:100%;min-width:0;">
+          <option value="gemini" style="background:#0d1117;color:#e6edf3;">Gemini — best quality, any language</option>
+          <option value="browser" style="background:#0d1117;color:#e6edf3;">Browser — live text, English only</option>
+        </select>
       </div>
-      <div class="settings-key-hint">
-        Get a free key at <a href="https://www.assemblyai.com/dashboard/signup" target="_blank" rel="noopener">assemblyai.com</a> — only used if browser speech recognition is unavailable.
-      </div>
-      <button class="settings-save-key-btn" id="settingsSaveAssemblyKeyBtn">Save Voice Key</button>
-      <div class="settings-key-status" id="settingsAssemblyKeyStatus"></div>
+      <div class="settings-key-hint">With Gemini, speak and tap ⏹ when you're done — the text appears a moment later. The recording is sent to Google's Gemini API to transcribe and isn't stored by Daily Command.</div>
+      <div class="settings-key-status" id="settingsVoiceStatus"></div>
     </div>
 
     <div class="settings-divider"></div>
@@ -12947,9 +12949,9 @@ async function _applyDataPack(raw){
       modelSel.innerHTML = opts.map(o=>`<option value="${o.id}" style="background:#0d1117;color:#e6edf3;">${o.label}</option>`).join('');
       modelSel.value = cur;
     }
-    // Populate AssemblyAI key field
-    const asmInp = document.getElementById('settingsAssemblyKey');
-    if(asmInp) asmInp.value = localStorage.getItem('dcmd_assembly_apikey')||'';
+    // Voice engine
+    const voiceSel = document.getElementById('settingsVoiceEngine');
+    if(voiceSel){ let v='gemini'; try{ v=localStorage.getItem('dcmd_voice_engine')||'gemini'; }catch(e){} voiceSel.value=v; }
     // Populate profile field
     const profileInp = document.getElementById('settingsProfileText');
     if(profileInp) profileInp.value = (typeof D==='object' && D && typeof D._aiProfile==='string') ? D._aiProfile : (localStorage.getItem('dcmd_ai_profile')||'');
@@ -13022,16 +13024,11 @@ async function _applyDataPack(raw){
     if(inp) inp.type = inp.type==='password' ? 'text' : 'password';
   });
 
-  // ── AssemblyAI key toggle/save ───────────────────────────────────────
-  wire('settingsAssemblyKeyToggle','click',()=>{
-    const inp = document.getElementById('settingsAssemblyKey');
-    if(inp) inp.type = inp.type==='password' ? 'text' : 'password';
-  });
-  wire('settingsSaveAssemblyKeyBtn','click',()=>{
-    const val = (document.getElementById('settingsAssemblyKey')?.value||'').trim();
-    const st  = document.getElementById('settingsAssemblyKeyStatus');
-    try{ if(val) localStorage.setItem('dcmd_assembly_apikey', val); else localStorage.removeItem('dcmd_assembly_apikey'); }catch(e){}
-    if(st){ st.textContent = val ? '✓ Voice key saved.' : '✓ Key cleared — browser speech will be used.'; st.style.color = 'var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2500); }
+  // ── Voice engine ────────────────────────────────────────────────────
+  wire('settingsVoiceEngine','change',e=>{
+    try{ localStorage.setItem('dcmd_voice_engine', e.target.value); }catch(err){}
+    const st = document.getElementById('settingsVoiceStatus');
+    if(st){ st.textContent = '✓ Voice engine saved.'; st.style.color='var(--green)'; setTimeout(()=>{ st.textContent=''; }, 2000); }
   });
   const _keySavedMsg = r => r.synced ? 'Saved to your account — works on all your devices.'
                          : r.local ? 'Saved on this device (local mode has no account to sync to).'
@@ -15454,10 +15451,11 @@ window.DCGemini = (function(){
   }
 
   // Gemini 3+ takes thinkingLevel; 2.5 takes thinkingBudget (thinkingLevel errors there)
-  function _thinking(model){
-    if(_ver(model) >= 300) return { thinkingLevel:'low' };
+  // level: 'low' (default) or 'minimal' (Flash-Lite only; other models get 'low')
+  function _thinking(model, level){
+    if(_ver(model) >= 300) return { thinkingLevel: (level==='minimal' && /-lite/.test(model)) ? 'minimal' : 'low' };
     if(/2\.5-flash-lite/.test(model)) return { thinkingBudget:0 };
-    if(/2\.5-flash/.test(model)) return { thinkingBudget:1024 };
+    if(/2\.5-flash/.test(model)) return { thinkingBudget: level==='minimal' ? 0 : 1024 };
     return null;
   }
 
@@ -15483,9 +15481,9 @@ window.DCGemini = (function(){
         if(level <= 1) gc.responseMimeType = 'application/json';
         if(level === 0){
           if(opts.schema) gc.responseJsonSchema = opts.schema;
-          const th = _thinking(model); if(th) gc.thinkingConfig = th;
+          const th = _thinking(model, opts.thinking); if(th) gc.thinkingConfig = th;
         }
-        const body = { contents:[{ role:'user', parts:[{ text: opts.prompt }] }], generationConfig: gc };
+        const body = { contents:[{ role:'user', parts:[{ text: opts.prompt }, ...(opts.parts||[])] }], generationConfig: gc };
         if(opts.system) body.systemInstruction = { parts:[{ text: opts.system }] };
 
         let resp;
@@ -16829,8 +16827,174 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
     return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
 
-  // ── Core session ─────────────────────────────────────────────────────
-  function _startSession(btnEl, targetEl){
+  // ═════════════════════════════════════════════════════════════════════
+  // GEMINI ENGINE — record → WAV (16 kHz mono) → Gemini transcribes.
+  // WAV is accepted by every Gemini model and works on iPhone Safari.
+  // ═════════════════════════════════════════════════════════════════════
+  const MAX_SECONDS = 300;          // 5 min ≈ 9.6 MB WAV — well under the 20 MB inline limit
+  let _gem = null;                  // active Gemini session {btnEl,targetEl,state,stop,done}
+  let _retry = null;                // {btnEl,targetEl,wav} kept when transcription failed
+
+  function _voiceEngine(){
+    let v='gemini'; try{ v=localStorage.getItem('dcmd_voice_engine')||'gemini'; }catch(e){}
+    return v;
+  }
+
+  function _wavFromChunks(chunks, inRate){
+    let len=0; chunks.forEach(c=>len+=c.length);
+    const all=new Float32Array(len); let o=0; chunks.forEach(c=>{all.set(c,o);o+=c.length;});
+    const outRate=16000, ratio=inRate/outRate, outLen=Math.floor(all.length/ratio);
+    const pcm=new Int16Array(outLen);
+    for(let i=0;i<outLen;i++){
+      const a=Math.floor(i*ratio), b=Math.min(all.length,Math.floor((i+1)*ratio));
+      let sum=0; for(let k=a;k<b;k++) sum+=all[k];
+      const v=Math.max(-1,Math.min(1,sum/Math.max(1,b-a)));
+      pcm[i]=v<0?v*0x8000:v*0x7FFF;
+    }
+    const buf=new ArrayBuffer(44+pcm.length*2), dv=new DataView(buf);
+    const str=(off,t)=>{ for(let i=0;i<t.length;i++) dv.setUint8(off+i,t.charCodeAt(i)); };
+    str(0,'RIFF'); dv.setUint32(4,36+pcm.length*2,true); str(8,'WAVE'); str(12,'fmt ');
+    dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,outRate,true); dv.setUint32(28,outRate*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+    str(36,'data'); dv.setUint32(40,pcm.length*2,true);
+    new Int16Array(buf,44).set(pcm);
+    return {blob:new Blob([buf],{type:'audio/wav'}), seconds:outLen/outRate};
+  }
+  function _b64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=rej; r.readAsDataURL(blob); }); }
+
+  function _setStatus(targetEl, text){
+    if(targetEl.tagName==='INPUT'){
+      if(targetEl._phBackup===undefined) targetEl._phBackup = targetEl.placeholder;
+      if(text) targetEl.placeholder = text; else { targetEl.placeholder = targetEl._phBackup; delete targetEl._phBackup; }
+      return;
+    }
+    const g=_getOrCreateGhost(targetEl); if(!g) return;
+    if(!text){ g.style.display='none'; return; }
+    g.style.display='block';
+    g.innerHTML='<span class="aip-voice-interim">'+_esc(targetEl.value)+(targetEl.value?' ':'')+'<span class="aip-voice-live">'+_esc(text)+'</span></span>';
+  }
+  function _btn(btnEl, mode){
+    btnEl.classList.toggle('recording', mode==='rec');
+    btnEl.classList.toggle('transcribing', mode==='busy');
+    btnEl.classList.toggle('retry', mode==='retry');
+    btnEl.disabled = mode==='busy';
+    btnEl.textContent = mode==='rec' ? '⏹' : mode==='busy' ? '…' : mode==='retry' ? '↻' : '🎙';
+    btnEl.title = mode==='rec' ? 'Tap to finish — Gemini will write it out' : mode==='busy' ? 'Transcribing…' : mode==='retry' ? 'Retry transcription' : 'Voice input';
+  }
+
+  const VOICE_SYSTEM = `You are a speech-to-text engine for a personal day-planning app.
+Transcribe exactly what the speaker says. Keep their language: Bulgarian in Cyrillic, English in Latin letters; they may mix both.
+Add natural punctuation and capitalisation. Write numbers, times and dates as digits (e.g. 18:30, 3 tasks, 12 December).
+Do not answer, summarise, translate or add anything. If nothing intelligible is said, return an empty transcript.`;
+
+  async function _transcribe(btnEl, targetEl, wav){
+    _btn(btnEl,'busy'); _setStatus(targetEl,'✍️ Gemini is writing it out…');
+    const habits=(typeof D==='object'&&D&&D._habits||[]).map(h=>h&&h.name).filter(Boolean).slice(0,40);
+    let text='';
+    try{
+      const data=await _b64(wav.blob);
+      const res=await DCGemini.generate({
+        system: VOICE_SYSTEM,
+        prompt: 'Transcribe this recording.' + (habits.length ? ' Names that may come up: '+habits.join(', ')+'.' : ''),
+        parts: [{ inlineData:{ mimeType:'audio/wav', data } }],
+        schema: { type:'object', properties:{ transcript:{type:'string'} }, required:['transcript'] },
+        temperature: 0, maxOutputTokens: 4096, thinking: 'minimal'
+      });
+      const raw=(res.text||'').trim();
+      try{ const j=JSON.parse(raw); text=String(j.transcript ?? j.text ?? ''); }
+      catch(e){ text=raw.replace(/^```\w*\s*|```$/g,'').trim(); }
+    }catch(err){
+      _setStatus(targetEl,'');
+      if(err && err.kind==='nokey'){ _btn(btnEl,'idle'); showToast('🎙 Add your Gemini key in Settings to use voice'); return false; }
+      _retry={btnEl,targetEl,wav}; _btn(btnEl,'retry');
+      showToast('🎙 Couldn\'t transcribe: '+((err&&err.message)||'error')+' — tap ↻ to retry');
+      return false;
+    }
+    _retry=null; _setStatus(targetEl,''); _btn(btnEl,'idle');
+    text=text.trim();
+    if(!text){ showToast('🎙 Didn\'t catch any words — try again a little closer to the mic'); return true; }
+    targetEl.value=_smartJoin(targetEl.value, text);
+    targetEl.dispatchEvent(new Event('input'));
+    if(targetEl.tagName!=='INPUT') targetEl.scrollTop=targetEl.scrollHeight;
+    targetEl.focus({preventScroll:true});
+    return true;
+  }
+
+  async function _startGeminiSession(btnEl, targetEl){
+    _stopSession();
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ showToast('🎙 This browser can\'t record audio'); return; }
+    let stream, ctx, src, proc;
+    const chunks=[]; let peak=0, level=0, started=Date.now(), timer=null, finished=false;
+    _gem={btnEl,targetEl,state:'starting'};
+    _btn(btnEl,'rec'); _setStatus(targetEl,'🎙 Starting mic…');
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+      const AC=window.AudioContext||window.webkitAudioContext;
+      ctx=new AC(); if(ctx.state==='suspended') await ctx.resume();
+      src=ctx.createMediaStreamSource(stream);
+      proc=ctx.createScriptProcessor(4096,1,1);
+      proc.onaudioprocess=e=>{
+        const d=e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
+        let sum=0; for(let i=0;i<d.length;i+=4){ const v=Math.abs(d[i]); sum+=v; if(v>peak) peak=v; }
+        level=sum/(d.length/4);
+      };
+      src.connect(proc); proc.connect(ctx.destination);
+    }catch(err){
+      _gem=null; _btn(btnEl,'idle'); _setStatus(targetEl,'');
+      try{ stream&&stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      showToast(err && (err.name==='NotAllowedError'||err.name==='SecurityError') ? '🎙 Microphone access denied — allow it in your browser settings' : '🎙 Couldn\'t start the mic: '+((err&&err.message)||err));
+      return;
+    }
+    if(!_gem || _gem.btnEl!==btnEl){ try{stream.getTracks().forEach(t=>t.stop()); ctx.close();}catch(e){} return; }  // cancelled while starting
+    _gem.state='rec'; started=Date.now();
+    const tick=()=>{
+      const sec=Math.floor((Date.now()-started)/1000), bars='▁▂▃▅▇'[Math.min(4,Math.floor(level*60))];
+      _setStatus(targetEl,`🔴 Listening ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} ${bars} — tap ⏹ when done`);
+      if(sec>=MAX_SECONDS) finish();
+    };
+    timer=setInterval(tick,250); tick();
+
+    async function finish(){
+      if(finished) return _gem && _gem.done; finished=true;
+      clearInterval(timer);
+      try{ src.disconnect(); proc.disconnect(); }catch(e){}
+      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+      const rate=ctx.sampleRate; try{ await ctx.close(); }catch(e){}
+      const wav=_wavFromChunks(chunks, rate);
+      if(wav.seconds<0.4 || peak<0.01){
+        _gem=null; _btn(btnEl,'idle'); _setStatus(targetEl,'');
+        showToast(wav.seconds<0.4 ? '🎙 Too short — hold on a bit longer' : '🎙 Didn\'t hear anything — check your mic');
+        return false;
+      }
+      _gem.state='busy';
+      const ok=await _transcribe(btnEl,targetEl,wav);
+      _gem=null;
+      return ok;
+    }
+    _gem.stop=()=>{ if(!_gem.done) _gem.done=finish(); return _gem.done; };
+  }
+
+  // Engine choice: Gemini by default; browser if chosen (or as a fallback with no key)
+  async function _startSession(btnEl, targetEl){
+    if(_retry && _retry.btnEl===btnEl){ const r=_retry; _retry=null; _gem={btnEl,targetEl,state:'busy'}; await _transcribe(r.btnEl,r.targetEl,r.wav); _gem=null; return; }
+    let engine=_voiceEngine();
+    if(engine==='gemini' && window.DCGemini && !DCGemini.getKey()){
+      try{ await DCGemini.syncFromAccount(); }catch(e){}
+      if(!DCGemini.getKey()){
+        if(SR){ showToast('🎙 Using browser speech (English). Add a Gemini key in Settings for better voice.'); engine='browser'; }
+        else { showToast('🎙 Add your Gemini key in Settings to use voice'); return; }
+      }
+    }
+    if(engine==='browser' && !SR){
+      if(window.DCGemini && DCGemini.getKey()) engine='gemini';
+      else { showToast('🎙 Speech recognition not supported here. Add a Gemini key in Settings.'); return; }
+    }
+    if(engine==='gemini') return _startGeminiSession(btnEl, targetEl);
+    return _startBrowserSession(btnEl, targetEl);
+  }
+
+  // ── Browser engine (Web Speech API, live interim text) ───────────────
+  function _startBrowserSession(btnEl, targetEl){
     if(!SR){
       showToast('🎙 Speech recognition not supported. Please use Chrome or Edge.');
       return;
@@ -16966,12 +17130,14 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
   }
 
   function _stopSession(){
+    if(_gem && _gem.stop && _gem.state==='rec'){ _gem.stop(); }
     if(_session){
       const s = _session;
       _session = null;
       s.stop();
     }
     document.querySelectorAll('.aip-mic-btn.recording').forEach(b=>{
+      if(_gem && _gem.btnEl===b) return;
       b.classList.remove('recording');
       b.textContent = '🎙';
       b.title = 'Voice input';
@@ -16982,6 +17148,7 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
   function setupMicButton(btnEl, targetEl){
     if(!btnEl || !targetEl) return;
     btnEl.addEventListener('click', ()=>{
+      if(_gem && _gem.btnEl===btnEl){ if(_gem.state==='rec' && _gem.stop) _gem.stop(); return; }
       if(btnEl.classList.contains('recording')) _stopSession();
       else _startSession(btnEl, targetEl);
     });
@@ -16990,7 +17157,15 @@ You are adjusting an existing plan. Apply only the requested change, keep every 
   function _hookActionButtons(){
     ['aipActionBtn','aipRefineBtn'].forEach(id=>{
       const el = document.getElementById(id);
-      if(el) el.addEventListener('click', ()=>{ _stopSession(); }, true);
+      if(el) el.addEventListener('click', (e)=>{
+        if(_gem && (_gem.state==='rec' || _gem.state==='busy')){
+          e.stopImmediatePropagation(); e.preventDefault();
+          const p = _gem.state==='rec' && _gem.stop ? _gem.stop() : (_gem.done || Promise.resolve(true));
+          Promise.resolve(p).then(ok=>{ if(ok!==false) setTimeout(()=>el.click(),30); });
+          return;
+        }
+        _stopSession();
+      }, true);
     });
   }
 
